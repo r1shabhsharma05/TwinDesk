@@ -35,27 +35,51 @@ bool picture(const Json &v, size_t most, bool any) { // a data: URL of one; any:
 // ---- a one-time code ----
 
 // The expressions are otp.js's, as they are there; what each is for is told there.
-#define TD_CODE_WORDS R"((?:\b(?:code|otp|one[- ]time|passcode|pass code|verification|verify|security|login|log-in|sign[- ]in|2fa|two[- ]factor|pin|token|authenticat\w*|confirm\w*)\b|кода?|код\b|コード|验证码|驗證碼|校验码|校驗碼|动态码|動態碼|动态密码|動態密碼|动态口令|一次性密码|一次性密碼|确认码|確認碼|登录码|登入碼|인증번호|認証|인증|รหัส|कोड|رمز|කේතය)" \
-  R"(|c[oó]digo de (?:verifica|seguridad|seguran[cç]a|acceso|acesso|autentica|ac?tiva[cç]|inicio de sesi))" \
-  R"(|(?:c[oó]digo|clave|contrase[ñn]a|senha) de (?:(?:un solo|[uú]nico) uso|uso [uú]nico))" \
-  R"(|(?:codice|password) (?:di (?:verifica|sicurezza|conferma|accesso|autenticazione|attivazione)|monouso))" \
-  R"(|(?:best(?:ä|ae?)tigungs|verifizierungs|verifikations|authentifizierungs|sicherheits|aktivierungs|anmelde|zugangs|einmal)code|einmal(?:passwort|kennwort))" \
-  R"(|kod(?:u|em)? (?:weryfikac|potwierdz|autoryzac|uwierzytelni|jednorazow|bezpiecze[ńn]stwa|zabezpiecz|aktywac|logowania|dost[ęe]pu))" \
-  R"(|has[łl]o jednorazow|jednorazow[ey] (?:kod|has[łl]o))" \
-  R"(|(?:do[ğg]rulama|onay|g[üu]venl[iİ]k|g[iİ]r[iİ][şs]|akt[iİ]vasyon|tek kullan[ıi]ml[ıi]k) (?:kod|[şs][iİ]fre|parola))" \
-  R"(|קוד ה?(?:אימות|אבטחה|כניסה|גישה|זיהוי|הזדהות)|(?:קוד|סיסמ[הא]) ה?חד[ -]פעמי)" \
-  R"(|(?:ਤਸਦੀਕ|ਸੁਰੱਖਿਆ) ਕੋਡ))"
+#define TD_CODE_WORDS R"((?:\b(?:code|otp|one[- ]time|passcode|pass code|verification|verify|security|login|log-in|sign[- ]in|2fa|two[- ]factor|pin|token|authenticat\w*|confirm\w*)\b|кода?|код\b|コード|验证码|驗證碼|校验码|校驗碼|动态码|動態碼|动态密码|動態密碼|动态口令|一次性密码|一次性密碼|确认码|確認碼|登录码|登入碼|인증번호|認証|인증|รหัส|कोड|رمز|කේතය))"
 #define TD_CODE_OTHER R"((?:zip|postal|area|country|promo|promotion(?:al)?|discount|coupon|voucher|gift|referral|invite|bar|qr|dress|source|error|status|fault|tracking|sort|swift|bic|ifsc|hs|colou?r|product|item|tax))"
+#define TD_TURKISH R"(do[ğg]rulama|onay|g[üu]venl[iİ]k|g[iİ]r[iİ][şs]|er[iİ][şs][iİ]m|akt[iİ]vasyon|whatsapp|tek kullan[ıi]ml[ıi]k)"
+#define TD_PHRASE "(?:" R"(c[oó]digo (?:de (?:verifica|seguridad|seguran[cç]a|acceso|acesso|autentica|ac?tiva[cç]|inicio de sesi)|d[eo] whatsapp))" \
+  R"(|(?:c[oó]digo|clave|contrase[ñn]a|senha) de (?:(?:un solo|[uú]nico) uso|uso [uú]nico))" \
+  R"(|(?:codice|password) (?:di (?:verifica|sicurezza|conferma|accesso|autenticazione|attivazione)|monouso|whatsapp))" \
+  R"(|(?:best(?:ä|ae?)tigungs|verifizierungs|verifikations|authentifizierungs|sicherheits|aktivierungs|anmelde|zugangs|einmal)code|einmal(?:passwort|kennwort))" \
+  R"(|kod(?:u|em)? (?:weryfikac|potwierdz|autoryzac|uwierzytelni|jednorazow|bezpiecze[ńn]stwa|zabezpiecz|aktywac|logowania|dost[ęe]pu|whatsapp))" \
+  R"(|has[łl]o jednorazow|jednorazow[ey] (?:kod|has[łl]o))" \
+  R"(|(?:)" TD_TURKISH R"() (?:kod|[şs][iİ]fre|parola))" \
+  R"(|קוד (?:ה-?)?(?:whatsapp|אימות|אבטחה|כניסה|גישה|זיהוי|הזדהות)|(?:קוד|סיסמ[הא]) ה?חד[ -]פעמי)" \
+  R"(|(?:ਤਸਦੀਕ|ਸੁਰੱਖਿਆ) ਕੋਡ)" \
+  ")" R"((?![^.!?।\n\d]{0,40}(?:env[ií]a|inviat|gesendet|geschickt|ver(?:sand|send|schick)|wys[łl]a|g[öo]nderil|iletil|gelir|gelecek|\sנשלח|יישלח|ਭੇਜਿ|neces|requer|erforderlich|n[öo]tig|wymagan|gerek|נדרש|ਲੋੜ)))"
+std::string named(const std::u16string &raw) { // the code such a phrase names
+  static const Regex number(R"((?:^|[^\w.,:/+-]|[^\d\s]:)(?:G-)?(\d{3,4}[ -]\d{2,4}|\d{4,8})(?![\w%/]|[.,]\d|:\d))"),
+    namedBefore(TD_PHRASE R"(\p{L}*(?:\s(?:olarak|שלך))?(?:\s*[:–—-]?|(?:[^.,!?।;()]|,(?=\d)|[.!?](?!\s+[^\d\s])){0,90}(?::|\n|\s[–—-]|\s(?:es|[eéè]|e['’]|ist|lautet|to|brzmi|הוא|היא|הינו)(?:\s(?:el|la|o|a|il))?))\s*$)", "iu"),
+    names(R"(^["')\]]*\s+(?:(?:es|[éè]|e['’]|jest|to|הוא|היא|זה|como|come|jako)\s+(?:(?:(?:tu|su|el|la|o|a|il|seu|sua|teu|tua|tuo|suo|tw[óo]j|twoje)\s+){1,2}(?:[^\s\d.,!?]+[\s-])?)?|ਤੁਹਾਡਾ\s+(?:[^\s\d.,!?]+\s+)?|e\s+(?:il|o|a)\s+(?:tuo|suo|tua|sua|teu|seu)\s+)ה?)" TD_PHRASE, "iu"),
+    nextTo(R"(^["')\]]*(?:(?:\s+(?:כ|בתור\s+)|\s*[-–—(]\s*(?:[^\s\d.,!?]+\s+){0,3}))" TD_PHRASE R"((?![^\d.,;!?\n]{0,24}\d{3})|\s+(?:ist|als|lautet)\s+(?:(?:deine?|ihre?|das|der)\s+(?:[^\s\d.,!?]+[\s-])?)?)" TD_PHRASE R"(|\s+(?:)" TD_TURKISH R"() kodunu\s+(?:[^\s\d.,!?]+\s+)?(?:g[iİ]r|kullan)|,?\s+(?:(?!i[çc]in\s)[^\s\d.,!?]+\s+){0,2}(?:)" TD_TURKISH R"() (?:kodun(?:uz(?:dur)?)?|[şs][iİ]fren(?:[iİ]z(?:d[iİ]r)?)?|parolan(?:[ıi]z(?:d[ıi]r)?)?)(?!\p{L}|\s*[:–—-]?\s*\d{3}|[^.!?\n\d]{0,30}(?:g[öo]nderil|iletil|gelir|gelecek))))", "iu"),
+    otherNumber(R"((?:^|[^\p{L}])(?:(?:pedido|encomenda|ordine|fa[ct]?tura|faktur[aąęy]?|bestellung|auftrag|rechnung|zam[óo]wieni[ae]|s[iİ]par[iİ][şs](?:[iİ]n[iİ]z)?|הזמנה|חשבונית|reserva|buchung|sendung|paket|paquete|pacco|spedizione|paczk[aięi]|przesy[łl]k[aięi]|g[öo]nderi|משלוח|destek|hotline|kundenservice|soporte|suporte|assistenza|infolinia|endung|final|hanes[iİ]|n[uúro]{0,2}[mr]?[oº°]?|\p{L}*n(?:umme)?r|n[uú]mer[oau]?|numaras[ıi]|numaran[ıi]z|ref(?:er\p{L}*)?|מספר)\.?\s*[:#]?|tarjeta|cuenta|cart[ãa]o|conta|carta|conto|\p{L}*karten?|kart(?:[aąęyıi]|[ıi]n[ıi]z)?|\p{L}*konto|konta|rachunku|hesa(?:p|b[ıi]n[ıi]z)|כרטיס|חשבון|eur|usd|gbp|chf|pln|tl|try)\s*\**$|[$€£₺₪₹]\s*$)", "iu"),
+    noCode(R"(^\s?(?:(?:[$€£₺₪₹]|(?:eur|euros?|eurol\p{L}*|usd|gbp|chf|franken|brl|mxn|reais|pesos|d[oó]lar\p{L}*|dollari?|z[łl](?:ot\p{L}+)?|pln|tl|try|lira\p{L}*|t[üu]rk liras\p{L}*|ש["״]ח|שקל\p{L}*)(?!\p{L}))(?!\s?\d)|[iİ]le b(?:[iİ]ten|a[şs]layan)|numaral[ıi]|no['’.]?\s?lu|['’]?ਤੇ|\*\*))", "iu"),
+    year(R"(^(19|20)\d\d$)"), two(R"(\d[ -]\d)"), on(R"(^(?:[ -/]\d{2,}|[ -]\d[ -]\d))"), before(R"(\d[ -]$)");
+  const std::u16string_view r = raw;
+  Regex::Match m;
+  for (size_t k = 0; number.find(r, m, k); k = m.to) {
+    const auto [start, end] = m.groups[0];
+    const std::u16string_view it = r.substr(start, end - start), after = r.substr(end, 100);
+    std::string digits;
+    for (const char16_t c : it) if (c >= '0' && c <= '9') digits += char(c);
+    if (digits.size() < 4 || digits.size() > 8 || (year.test(js::utf16(digits)) && !two.test(it))) continue;
+    const size_t from = start > 160 ? start - 160 : 0;
+    std::u16string_view lead = r.substr(from, start - from);
+    if (lead.size() > 1 && lead.substr(lead.size() - 2) == u"G-") lead.remove_suffix(2);
+    if (on.test(after) || before.test(lead) || noCode.test(after)) continue; // a date, a phone number
+    if (names.test(after) || (!otherNumber.test(lead) && (namedBefore.test(lead) || nextTo.test(after)))) return digits;
+  }
+  return "";
+}
 std::string code(const std::string &text) {
   if (text.empty()) return "";
   static const Regex words(TD_CODE_WORDS, "i"), number(R"((?:^|[^\w.,:/+-]|[^\d\s]:)(?:G-)?(\d{3,4}[ -]\d{2,4}|\d{4,8})(?![\w%/]|[.,]\d|:\d))"),
     otherCode(R"(\b)" TD_CODE_OTHER R"([ -]codes?\b)", "i"), otherEnd(R"(\b)" TD_CODE_OTHER R"([ -]codes?\s*(?:is|was|:|#|no\.?)?\s*$)", "i"),
     joined(R"((\b(?:code|otp|passcode|pass code|verification|verify|security|login|log-in|sign[- ]in|2fa|two[- ]factor|pin|token|authenticat\w*|confirm\w*)|कोड|رمز|รหัส|කේතය)(\s*)[-–—](?=\d))", "i"),
-    money(R"((?:[$€£¥₹₩₦₱₺₪]|\b(?:rs|inr|usd|eur|gbp|lkr|aud|cad)\.?)\s*$)", "i"),
+    money(R"((?:[$€£¥₹₩₦₱]|\b(?:rs|inr|usd|eur|gbp|lkr|aud|cad)\.?)\s*$)", "i"),
     numberOf(R"((?:\b(?:ending(?: in)?|ends in|account|acct|a\/c|card|order|invoice|package|parcel|tracking|ref(?:erence)?|room|flight|seat)\s*(?:no\.?|number|#)?\s*[:#]?\s*|#\s*|\+\d{1,3}[ -]?)$)", "i"),
-    numberOfMore(R"((?:\b(?:pedido|encomenda|ordine|fa[ct]?tura|faktur[aąęy]?)|bestell(?:ung)?|auftrags?|rechnungs?|zam[óo]wieni[ae]|s[iİ]par[iİ][şs](?:[iİ]n[iİ]z)?|הזמנה|חשבונית|(?:(?:terminad|acabad)[ao] e[nm]|termina (?:en|em|con|in)|cart[ãa]o[^\d]{0,16} final|end(?:et|end) auf|\bendung|ko[ńn]cz[^\s]+ si[ęe] na|(?:\b(?:tarjeta|cuenta|cart[ãa]o|conta|carta|conto|kart(?:[aąęyıi]|[ıi]n[ıi]z)?)|karten?|konto|konta|rachunku|hesa(?:p|b[ıi]n[ıi]z)|כרטיס|חשבון)(?: visa| mastercard| d[ei] (?:cr[ée]dito|d[ée]bito)| אשראי)?)(?![:\n]))(?: n[uúù]m[^\s]*| n[^\s]{0,2}| מספר|-?nummer|-?nr\.?)?\s*:?\s*\**$)", "i"),
-    notBefore(R"(^(?!\n)\s?(?:(?:[$€£¥₹₩₦₱₺₪]|(?:eur|euros?|usd|gbp|inr|lkr|aud|cad|chf|reais|z[łl](?:ot(?:ych|y|e))?|pln|tl(?!;dr)|lira(?:l[ıi]k)?|ש["״]ח)(?!\p{L}))(?!\s?\d)|[iİ]le b[iİ]ten|numaral[ıi]|no['’]?lu))", "iu"), lira(R"(^\s?TRY(?!\p{L}))", "u"), // in capitals: "482913 try it now" is a code
-    after(R"(^["')\]]*[ \t]+((?:is|was|es|[éè]|ist|jest|to tw[óo]j|הוא|como|come|als|jako)\s+(?:(?:your|the|a)\s+)?(?:[\p{L}]+\s+){0,2})?)" TD_CODE_WORDS R"((?![^\d.,;!?\n]{0,24}\d{3}))", "iu"),
+    after(R"(^["')\]]*[ \t]+(?:(?:is|was)\s+(?:(?:your|the|a)\s+)?(?:[\p{L}]+\s+){0,2})?)" TD_CODE_WORDS R"((?![^\d.,;!?\n]{0,24}\d{3}))", "iu"),
     year(R"(^(19|20)\d\d$)"), two(R"(\d[ -]\d)"), on(R"(^[ -/]\d{2,})"), before(R"(\d[ -]$)");
   const std::u16string raw = js::utf16(text);
   std::u16string t = raw;
@@ -66,7 +90,7 @@ std::string code(const std::string &text) {
     std::copy_backward(t.begin() + ptrdiff_t(w), t.begin() + ptrdiff_t(m.to - 1), t.begin() + ptrdiff_t(m.to));
     t[w] = u':';
   }
-  if (!words.test(t)) return "";
+  if (!words.test(t)) return named(raw);
   std::string best;
   const std::u16string_view r = raw, v = t;
   for (size_t k = 0; number.find(t, m, k); k = m.to) {
@@ -80,17 +104,13 @@ std::string code(const std::string &text) {
     std::u16string_view lead = r.substr(from, start - from);
     if (lead.size() > 1 && lead.substr(lead.size() - 2) == u"G-") lead.remove_suffix(2);
     if (otherEnd.test(lead) || money.test(lead) || numberOf.test(lead)) continue;
-    Regex::Match said;
-    const bool follows = after.find(v.substr(end, 48), said);
-    if (!(follows && said.groups[0].first != Regex::Match::kNone) && numberOfMore.test(lead)) continue;
-    if (notBefore.test(r.substr(end, 16)) || lira.test(r.substr(end, 16))) continue;
     if (on.test(r.substr(end)) || before.test(lead)) continue; // a date, a phone number
-    if (follows) return digits;
+    if (after.test(v.substr(end, 48))) return digits;
     best = digits;
     const size_t back = m.from > 40 ? m.from - 40 : 0;
     if (words.test(v.substr(back, m.from - back))) return digits; // the first after a word wins
   }
-  return best;
+  return best.empty() ? named(raw) : best;
 }
 
 Codes::~Codes() {
