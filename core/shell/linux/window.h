@@ -41,7 +41,7 @@ public:
 
   void on(const std::string &op, const Json &m, Json &out) override;
   int id() const { return id_; }
-  static bool graphics(); // this computer has a graphics chip
+  static bool graphics(); // this computer has a graphics chip that draws WebKit's pages
 
 private:
   void set(const std::string &k, const Json &v) override;

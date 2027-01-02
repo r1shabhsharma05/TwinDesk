@@ -59,8 +59,15 @@ void evaluated(GObject *o, GAsyncResult *r, gpointer p) {
 
 bool Window::graphics() {
   const std::unique_ptr<GDir, decltype(&g_dir_close)> d(g_dir_open("/dev/dri", 0, nullptr), g_dir_close);
-  while (const char *n = d ? g_dir_read_name(d.get()) : nullptr) if (g_str_has_prefix(n, "renderD")) return true;
-  return false;
+  bool any = false;
+  while (const char *n = d ? g_dir_read_name(d.get()) : nullptr) {
+    if (!g_str_has_prefix(n, "renderD")) continue;
+    any = true;
+    // nouveau, also beside another chip in a laptop: WebKit's pages stay blank with it (#1064).
+    const Str driver(g_file_read_link(("/sys/class/drm/" + std::string(n) + "/device/driver").c_str(), nullptr));
+    if (driver && g_str_has_suffix(driver.get(), "/nouveau")) return false;
+  }
+  return any;
 }
 
 Window::Window(Pages &s, const Json &o) : Frame(s, o), shell_(s), token_(o["token"].s()) {
