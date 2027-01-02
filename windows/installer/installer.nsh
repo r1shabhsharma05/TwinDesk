@@ -43,7 +43,8 @@
 ; uninstaller and the file copy: a running TwinDesk is closed rather than asked about, and the old
 ; app folder goes, so every file is the new version's (none left over from earlier releases).
 !macro customCheckAppRunning
-  nsExec::Exec 'taskkill /f /t /im TwinDesk.exe'
+  ; Not with what it started (/t): an update's installer is started by TwinDesk 4 itself, and would end itself here.
+  nsExec::Exec 'taskkill /f /im TwinDesk.exe'
   nsExec::Exec 'taskkill /f /im "TwinDesk Engine.exe"'
   nsExec::Exec 'taskkill /f /im tdscreen.exe'
   nsExec::Exec 'taskkill /f /im tdsound.exe'
