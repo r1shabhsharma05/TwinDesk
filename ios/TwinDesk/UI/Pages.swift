@@ -95,6 +95,7 @@ struct ReceiveScreenView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .glassCard()
             }
+            if TdPicture.there { PoweredBy().padding(.top, 10) }
         }
     }
 
@@ -190,57 +191,67 @@ struct ViewerScreen: View {
         }
     }
 
+    // As Android's (ViewerActivity.kt): the same buttons in the same order. A name only on what's on, so that all of them fit.
     private var barView: some View {
-        let s = core.screen
+        let s = core.screen, sound = core.sync.get("audio", "in")
         return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                Text(core.host?.name ?? tr("Computer")).font(.subheadline.weight(.semibold)).padding(.leading, 6)
-                Text(core.link.wired ? "USB" : core.link.viaBle ? tr("Bluetooth") : "Wi-Fi").font(.caption2.weight(.semibold))
+            HStack(spacing: 4) {
+                Text(core.host?.name ?? tr("Computer")).font(.system(size: 16)).lineLimit(1).frame(maxWidth: 120).fixedSize(horizontal: true, vertical: false).padding(.leading, 8)
+                Text(core.link.wired ? "USB" : core.link.viaBle ? tr("Bluetooth") : "Wi-Fi").font(.system(size: 11))
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background((core.link.wired ? TDColor.good.opacity(0.35) : Color.white.opacity(0.18)), in: RoundedRectangle(cornerRadius: 6))
+                    .background((core.link.wired ? TDColor.good.opacity(0.35) : Color.white.opacity(0.2)), in: RoundedRectangle(cornerRadius: 6))
+                    .padding(.trailing, 4)
                 if core.unlock.canUnlockHost {
-                    barButton(tr("Unlock"), icon: "lock.open", selected: true) { core.unlock.want() }
+                    barButton(tr("Unlock"), icon: "lock.open", on: true) { core.unlock.want() }
                 }
                 if s.remote {
                     ForEach(["mirror", "extend"].filter { s.modes.contains($0) }, id: \.self) { m in
-                        barButton(m == "mirror" ? tr("Mirror") : tr("Extend"), selected: s.sharing && s.mode == m) { s.pick(m) }
+                        barButton(m == "mirror" ? tr("Mirror") : tr("Extend"), icon: m == "mirror" ? "display" : "rectangle.split.2x1", on: s.sharing && s.mode == m) { s.pick(m) }
                     }
-                    if s.sharing { barButton(tr("Stop")) { s.control(share: false) } }
+                    if s.sharing { barButton(tr("Stop"), icon: "stop.circle") { s.control(share: false) } }
                 }
-                barButton(s.touchpad ? tr("Touchpad") : tr("Touch"), icon: s.touchpad ? "rectangle.and.hand.point.up.left" : "hand.point.up") {
-                    s.setOpt("screen.touchpad", !s.touchpad)
-                }
-                barButton(tr("Keyboard"), icon: "keyboard", selected: keyboard) { keyboard.toggle() }
+                barButton(tr("Touch"), icon: "hand.tap", on: !s.touchpad) { s.setOpt("screen.touchpad", false) }
+                barButton(tr("Touchpad"), icon: "rectangle.and.hand.point.up.left", on: s.touchpad) { s.setOpt("screen.touchpad", true) }
+                barButton(tr("Keyboard"), icon: "keyboard", on: keyboard) { keyboard.toggle() }
                 if core.remote.overScreen {
-                    barButton(tr("Gamepad"), icon: "gamecontroller", selected: pad != nil) { showPad(pad == nil) }
+                    barButton(tr("Gamepad"), icon: "gamecontroller", on: pad != nil) { showPad(pad == nil) }
                 }
-                barButton(tr("Auto-rotate"), icon: autoRotate ? "arrow.triangle.2.circlepath" : "lock.rotation", selected: autoRotate) {
+                // The computer's sound here: both sides' switches (the Sound page's) go with it.
+                barButton(tr("Sound"), icon: sound ? "speaker.wave.2" : "speaker.slash", on: sound) { core.sync.set("audio", "in", !sound) }
+                barButton(tr("Screenshot"), icon: "camera.viewfinder") { shot() }
+                barButton(tr("Auto-rotate"), icon: autoRotate ? "arrow.triangle.2.circlepath" : "lock.rotation", on: autoRotate) {
                     autoRotate.toggle()
                     if pad != nil { Orientation.landscape() } else if autoRotate { Orientation.free() } else { Orientation.lockAsNow() }
                 }
-                barButton(tr("Screenshot"), icon: "camera.viewfinder") { shot() }
                 barButton(tr("Close"), icon: "xmark") { s.end(); close() }
             }
-            .padding(.horizontal, 6).padding(.vertical, 5)
+            .padding(.horizontal, 8).padding(.vertical, 4)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .background(.ultraThinMaterial, in: Capsule())
+        .foregroundStyle(.white)
+        .background(Self.ink.opacity(0.9))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .environment(\.colorScheme, .dark)
-        .padding(.horizontal, 12)
-        .frame(maxWidth: 720)
+        .padding(.horizontal, 8)
     }
 
-    private func barButton(_ title: String, icon: String? = nil, selected: Bool = false, _ run: @escaping () -> Void) -> some View {
+    private static let ink = Color(red: 0.125, green: 0.129, blue: 0.141) // #202124
+
+    private func barButton(_ title: String, icon: String, on: Bool = false, _ run: @escaping () -> Void) -> some View {
         Button { run(); autoHide() } label: {
-            Group {
-                if let i = icon { Label(title, systemImage: i) } else { Text(title) }
+            HStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 19))
+                if on { Text(title).font(.system(size: 14)).lineLimit(1) }
             }
-            .font(.subheadline)
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(selected ? TDColor.accent.opacity(0.6) : Color.clear, in: Capsule())
+            .padding(.horizontal, on ? 14 : 11)
+            .frame(minWidth: 44, minHeight: 48)
+            .foregroundStyle(on ? Self.ink : .white)
+            .background(on ? Color(red: 0.91, green: 0.918, blue: 0.929) : .clear, in: Capsule()) // #e8eaed
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.white)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func autoHide() {

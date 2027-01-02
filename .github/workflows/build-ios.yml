@@ -40,10 +40,16 @@ jobs:
       - name: XcodeGen
         run: brew install xcodegen xcbeautify
 
+      # Without it the app shows the computer's screen through WebRTC only.
+      - name: TdStream's viewer
+        run: sh core/screen/ios/build.sh iphoneos
+
       - name: Build
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-        run: bash ios/build.sh
+        run: |
+          test -f core/screen/ios/out/iphoneos/libtdview.a
+          bash ios/build.sh
 
       - uses: actions/upload-artifact@v4
         with:

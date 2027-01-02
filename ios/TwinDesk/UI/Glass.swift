@@ -488,7 +488,7 @@ struct FeatureIcon: View {
     }
 
     private static let glass: [String: String] = [
-        "house.fill": "overview", "link": "link", "display": "display", "rectangle.on.rectangle": "phone", "gamecontroller.fill": "gamepad",
+        "house.fill": "overview", "terminal.fill": "terminal", "link": "link", "display": "display", "rectangle.on.rectangle": "phone", "gamecontroller.fill": "gamepad",
         "macwindow.on.rectangle": "apps", "square.grid.3x3.fill": "deck", "square.grid.2x2.fill": "deck", "doc.on.clipboard.fill": "clipboard",
         "bell.fill": "bell", "bell.badge.fill": "bell", "bell.and.waves.left.and.right.fill": "bell", "folder.fill": "folder",
         "folder.fill.badge.plus": "files", "bubble.left.and.bubble.right.fill": "message", "message.fill": "message", "list.bullet": "activity", "arrowshape.turn.up.right.fill": "rezume",
@@ -538,6 +538,39 @@ struct PageScroll<Content: View>: View {
         }
         .background(Backdrop())
         .navigationTitle(title)
+    }
+}
+
+// What carries the picture, at the bottom of Receive screen: TdStream's sign (UI.tdMark, shared/ui/ui-home.js) and name.
+struct PoweredBy: View {
+    private struct Play: Shape { // on a square of 24
+        let x0: CGFloat, x1: CGFloat, y: CGFloat
+        func path(in r: CGRect) -> Path {
+            let k = r.width / 24
+            return Path { p in
+                p.move(to: CGPoint(x: x0 * k, y: y * k)); p.addLine(to: CGPoint(x: x0 * k, y: (24 - y) * k)); p.addLine(to: CGPoint(x: x1 * k, y: 12 * k))
+                p.closeSubpath()
+            }
+        }
+    }
+    private func part(_ p: Play) -> some View { ZStack { p.fill(); p.stroke(style: StrokeStyle(lineWidth: 3, lineJoin: .round)) }.compositingGroup() }
+
+    var body: some View {
+        VStack(spacing: 3) {
+            Text(tr("Powered by")).font(.system(size: 10.5)).opacity(0.8)
+            HStack(spacing: 7) {
+                ZStack {
+                    part(Play(x0: 3.5, x1: 15, y: 4.5)).opacity(0.35)
+                    part(Play(x0: 9.5, x1: 20.5, y: 5.5))
+                }.frame(width: 24, height: 24)
+                Text(verbatim: "TdStream").font(.system(size: 23, weight: .bold)).tracking(-0.7)
+            }
+            .environment(\.layoutDirection, .leftToRight)
+        }
+        .foregroundStyle(TDColor.text)
+        .opacity(0.6)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 }
 

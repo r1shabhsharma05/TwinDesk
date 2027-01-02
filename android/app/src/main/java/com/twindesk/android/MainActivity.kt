@@ -1374,6 +1374,7 @@ private fun ScreenPage(core: Core, v: Int) {
         SwitchRow(tr("{name}’s sound with the screen", "name" to name), tr("When {name} shares audio with its screen", "name" to name), core.store.flag("screen.sound", false)) { s.setOpt("screen.sound", it) }
         SwitchRow(tr("Smooth motion"), tr("Smoother, about one frame of delay"), core.store.flag("screen.smooth", false)) { s.setOpt("screen.smooth", it) }
     }
+    if (TdNative.there && !s.webrtc) PoweredBy()
 }
 
 // ---- Cursor ----

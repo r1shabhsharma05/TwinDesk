@@ -267,6 +267,7 @@ private val GLASS = mapOf(
     "gamepad" to R.drawable.glass_gamepad, "air" to R.drawable.glass_air, "present" to R.drawable.glass_present, "media" to R.drawable.glass_media,
     "play" to R.drawable.glass_play, "pause" to R.drawable.glass_pause, "next" to R.drawable.glass_next, "bluetooth" to R.drawable.glass_bluetooth,
     "flick" to R.drawable.glass_flick, "puzzle" to R.drawable.glass_plugins, "history" to R.drawable.glass_history, "globe" to R.drawable.glass_globe, "shield" to R.drawable.glass_shield,
+    "terminal" to R.drawable.glass_terminal,
 )
 
 // Each decoded once for the whole app, no larger than this screen shows it (painterResource would do it again in every place,
@@ -699,6 +700,30 @@ fun Note(text: String, kind: String = "info") {
     if (text.isEmpty()) return
     val bg = when (kind) { "bad" -> pal.bad.copy(alpha = 0.12f); "warn" -> pal.warn.copy(alpha = 0.14f); else -> pal.accentSoft }
     Text(text, color = pal.text, fontSize = 13.5.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(RoundedCornerShape(20.dp)).background(bg).padding(12.dp))
+}
+
+// What carries the picture, at the bottom of Receive screen: TdStream's sign (UI.tdMark, shared/ui/ui-home.js) and name.
+@Composable
+fun PoweredBy() = Column(Modifier.fillMaxWidth().alpha(0.6f).padding(top = 10.dp, bottom = 16.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+    Text(tr("Powered by"), color = pal.text.copy(alpha = 0.8f), fontSize = 10.5.sp)
+    val ink = pal.text
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.Canvas(Modifier.size(24.dp)) { // on a square of 24
+                val k = size.width / 24
+                fun play(x0: Float, x1: Float, y: Float, alpha: Float) {
+                    val p = androidx.compose.ui.graphics.Path().apply { moveTo(x0 * k, y * k); lineTo(x0 * k, (24 - y) * k); lineTo(x1 * k, 12 * k); close() }
+                    drawContext.canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), androidx.compose.ui.graphics.Paint().also { it.alpha = alpha })
+                    drawPath(p, ink)
+                    drawPath(p, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(3 * k, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                    drawContext.canvas.restore()
+                }
+                play(3.5f, 15f, 4.5f, 0.35f)
+                play(9.5f, 20.5f, 5.5f, 1f)
+            }
+            Text("TdStream", color = ink, fontSize = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.7).sp)
+        }
+    }
 }
 
 @Composable
