@@ -9,6 +9,10 @@ switches on only when both sides have it ([how that's decided](docs/capabilities
 Numbers like (#143) are [issues and pull requests](https://github.com/InukaAsith/TwinDesk/issues).
 Everyone who sent code, reported a problem or tested is thanked under their version.
 
+## 4.0.3
+
+- **Windows:** TwinDesk 4 updates itself again: the installer no longer ends together with the TwinDesk that started it. 4.0.0, 4.0.1 and 4.0.2 can update to this one by themselves.
+
 ## 4.0.2
 
 - **Windows:** a file dragged here from another computer and dropped no longer ends TwinDesk, and lands in the folder under the pointer (#1039).

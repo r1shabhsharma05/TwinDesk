@@ -41,8 +41,8 @@ android {
         applicationId = "com.twindesk.tv"
         minSdk = 24 // Android TV 7.0 (older TVs: received files go straight into Downloads, Files.kt)
         targetSdk = 36
-        versionCode = 40002
-        versionName = "4.0.2"
+        versionCode = 40003
+        versionName = "4.0.3"
     }
     sourceSets {
         getByName("main") {
