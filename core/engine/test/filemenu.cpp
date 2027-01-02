@@ -3,6 +3,7 @@
 #include "../filemenu.h"
 #include "../jstext.h"
 #include "../places.h"
+#include <filesystem>
 #include <iostream>
 
 using namespace td;
@@ -28,7 +29,7 @@ int main() {
   std::unique_ptr<Linux> lin;
   std::unique_ptr<Windows> win;
   Json items, did = Json::List{}, args;
-  bool classic = false;
+  bool classic = false, captureLog = false;
   std::map<std::string, Json> links;
   for (std::string line; std::getline(std::cin, line);) {
     Json m, out;
@@ -57,13 +58,15 @@ int main() {
         };
         h.link = [&](const Json &l, std::function<void(const Json &)> done) {
           const std::string &p = l["path"].s();
-          if (l["how"].is("read")) return done(Json{{"args", places::read(p)}});
+          // A folder with a shortcut's name reads as one of ours that can't be unlinked (filemenu.js).
+          if (l["how"].is("read")) return done(Json{{"args", std::filesystem::is_directory(p) ? "x --send-files" : places::read(p)}});
           did.push(Json{{"link", places::base(p)}, {"how", l["how"]}, {"o", l["o"]}});
           places::write(p, l["o"]["args"].s()), done(true);
         };
         h.package = [&](const Json &a, std::function<void(const Json &)> done) { did.push(Json{{"package", a}}), done(m["package"]); };
         h.classicMenu = [&](std::function<void(bool)> done) { done(classic); };
-        h.log = [](const std::string &) {};
+        captureLog = m["captureLog"].yes();
+        h.log = [&](const std::string &s) { if (captureLog) did.push(Json{{"log", s}}); };
         h.exe = m["exe"].s(), h.icon = m["exe"].s(), h.args = command(args), h.sendTo = m["sendTo"].s(), h.temp = m["temp"].s(), h.mark = m["mark"].s(), h.root = m["root"].s(), h.msix = m["msix"].s(), h.arch = "x64";
         win = std::make_unique<Windows>(h), win->start();
       } else if (op == "devices") win->devices(peers(m["peers"]), peers(m["peers"]));

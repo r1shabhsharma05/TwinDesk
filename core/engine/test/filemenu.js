@@ -102,6 +102,25 @@ const some = () => Array.from({ length: rnd(4) }, (_, k) => ({ id: pick(['', 'ma
       else { const peers = some(); st.peers = peers; sh.devices(peers); st.sync(peers); await note({ op: 'devices', peers }); }
     }
   }
+  // A stale shortcut that can't be removed: the sync is not remembered, so the next push retries it (ours only;
+  // today's throws out of rmSync the same way). A folder with that name can't be unlinked; it's cleared by hand
+  // between the two pushes.
+  {
+    const sendTo = at('stale/Microsoft/Windows/SendTo');
+    fs.mkdirSync(path.join(sendTo, 'Old (TwinDesk).lnk'), { recursive: true });
+    fs.writeFileSync(path.join(sendTo, 'Old (TwinDesk).lnk/inside'), 'x');
+    fs.writeFileSync(at('stale/mark'), '');
+    items = {};
+    step({ op: 'windows', items, classic: false, args: [], package: { ok: true }, exe, sendTo, temp: os.tmpdir(), root: path.join(top, 'windows', '..'), msix: '', mark: at('stale/mark'), captureLog: true }, { custom: () => {} });
+    step({ op: 'devices', peers: [{ id: 'mac-1', name: 'Mac' }] }, { custom: (got) => {
+      assert.ok(got.did.some((x) => x.log && /Old \(TwinDesk\)\.lnk/.test(x.log)), 'the failed removal is logged: ' + JSON.stringify(got.did));
+      assert.ok(!got.did.some((x) => x.link), 'no shortcut is made while the stale one stays');
+      fs.rmSync(path.join(sendTo, 'Old (TwinDesk).lnk'), { recursive: true, force: true });
+    } });
+    step({ op: 'devices', peers: [{ id: 'mac-1', name: 'Mac' }] }, { custom: () => {
+      assert.deepStrictEqual(fs.readdirSync(sendTo).sort(), ['Mac (TwinDesk).lnk', 'Share by QR code (TwinDesk).lnk']);
+    } });
+  }
   fs.existsSync = real; Object.defineProperty(process, 'platform', was); process.argv[1] = argv1; process.execPath = execPath;
 
   // ---- ours ----
@@ -115,6 +134,7 @@ const some = () => Array.from({ length: rnd(4) }, (_, k) => ({ id: pick(['', 'ma
     const want = wants[k];
     try {
       if (!want) continue;
+      if (want.custom) { want.custom(got); continue; }
       if (!want.win) { assert.deepStrictEqual(got, JSON.parse(JSON.stringify(want))); const x = trees.find((y) => y[0] === k); if (x) assert.deepStrictEqual(tree(at('cpp')), x[1]); continue; }
       assert.deepStrictEqual(sorts(got.did), sorts([...want.win.reg.map((reg) => ({ reg })), ...want.win.files.map((i) => ({ import: i })), ...want.win.links, ...want.win.package]));
       assert.deepStrictEqual(tree(want.sendTo), want.tree); assert.strictEqual(got.mark, want.mark);

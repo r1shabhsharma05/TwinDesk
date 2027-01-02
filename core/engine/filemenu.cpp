@@ -567,12 +567,14 @@ void Windows::links(const Peers &in) {
       });
   };
   const auto look = std::make_shared<std::function<void(size_t)>>();
-  *look = [this, live, old, make, w = std::weak_ptr<std::function<void(size_t)>>(look)](size_t k) {
+  *look = [this, live, old, make, done, w = std::weak_ptr<std::function<void(size_t)>>(look)](size_t k) {
     if (live.expired()) return;
     if (k == old.size()) return (*make)(0);
-    h_.link(Json{{"how", "read"}, {"path", old[k]}}, [live, f = old[k], k, look = w.lock()](const Json &m) {
+    h_.link(Json{{"how", "read"}, {"path", old[k]}}, [this, live, f = old[k], k, done, look = w.lock()](const Json &m) {
       if (live.expired()) return;
-      if (m["args"].s().find(kSend) != std::string::npos) places::remove(f);
+      // One that couldn't be taken away is not remembered as done: the next push tries again.
+      if (m["args"].s().find(kSend) != std::string::npos)
+        if (const std::string e = places::remove(f); !e.empty()) return h_.log("Windows could not remove the old Send to shortcut " + places::base(f) + ": " + e), done(false);
       (*look)(k + 1);
     });
   };
