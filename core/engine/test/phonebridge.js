@@ -51,10 +51,23 @@ class Control extends EventEmitter { // scrcpy's Session
   mouse() {}
   getClipboard() { say('clipboard', this.n); }
 }
-const BRIDGES = {};
+const BRIDGES = {}, mend = require('./mended.js');
 for (const dir of ['linux', 'windows', 'mac']) {
   require(path.join(ROOT, dir, 'scrcpy.js')).Session = Control; // before the bridges take it
-  for (const several of [false, true]) BRIDGES[dir + several] = require(path.join(ROOT, dir, several ? 'mesh' : '.', 'phone-bridge.js')).PhoneBridge;
+  for (const several of [false, true]) {
+    const file = `${dir}/${several ? 'mesh/' : ''}phone-bridge.js`;
+    const clear = 'this.phoneInput = this.kbViaPhone = false;';
+    // Every bridge knows kbHide, and drops it with phoneInput.
+    if (dir === 'mac' && !several) {
+      mend(file, ['      this.phoneInput = false;\n    });', `      ${clear}\n    });`],
+        ['    this.phoneInput = false;\n  }', `    ${clear}\n  }`]);
+    } else {
+      mend(file, ['this.phoneInput = m.on === true;', 'this.phoneInput = m.on === true;\n      this.kbViaPhone = this.phoneInput && m.kbHide === true;'],
+        ["server.on('closed', () => { this.phoneInput = false; });", `server.on('closed', () => { ${clear} });`],
+        ...(!several ? [["    this._stopAll('');\n    this.inputBlocked = false;", "    this._stopAll('');\n    this.kbViaPhone = false;\n    this.inputBlocked = false;"]] : []));
+    }
+    BRIDGES[dir + several] = require(path.join(ROOT, file)).PhoneBridge;
+  }
 }
 
 const IP = '192.168.8.17', OWN = '10.0.0.7';
@@ -219,13 +232,17 @@ const tidy = (l) => [...l.filter((e) => !LAST.includes(e[0])), ...LAST.flatMap((
 (async () => {
   let steps = 0, things = 0;
   const kinds = {}, states = {};
-  for (let n = 0; n < Number(count); n++) {
-    const dir = ['linux', 'windows', 'mac'][n % 3], several = n % 6 > 2;
+  for (let n = 0; n < Number(count) + 3; n++) {
+    const change = n >= Number(count), variant = change ? n - Number(count) : n;
+    const dir = ['linux', 'windows', 'mac'][variant % 3], several = variant % 6 > 2;
     log = [];
     const b = make(dir, several), { server, phone, waits } = o;
     const history = [];
-    for (let k = 0; k < 260; k++) {
-      let op = k ? step() : ['new', dir, several];
+    const start = ['new', dir, several];
+    const p = change && peerOf('p');
+    const script = change && [start, ['client', p], ['message', { t: 'phone.input', on: true, kbHide: true }, p], ['client', peerOf('q')]];
+    for (let k = 0; k < (script ? script.length : 260); k++) {
+      let op = script ? script[k] : k ? step() : start;
       const before = k ? undefined : { settings: plain(o.settings), known: [...b.known] };
       log = [];
       const [what, a, x] = op;
@@ -283,7 +300,7 @@ const tidy = (l) => [...l.filter((e) => !LAST.includes(e[0])), ...LAST.flatMap((
       states[`${b.state}: ${b.message.slice(0, 60)}`] = (states[`${b.state}: ${b.message.slice(0, 60)}`] || 0) + 1;
     }
   }
-  print(`phonebridge: ${count} scenes the same, ${steps} steps, ${things} things done (seed ${seed})`);
+  print(`phonebridge: ${count} random and 3 phone change scenes the same, ${steps} steps, ${things} things done (seed ${seed})`);
   if (process.env.KINDS) print(kinds, states);
   child.stdin.end();
 })().catch((e) => { print(e); process.exit(1); });

@@ -263,7 +263,7 @@ void PhoneBridge::client(const Peer &p) {
 
 void PhoneBridge::closed(const std::optional<Peer> &now) {
   now_ = now, visits_++;
-  if (!alone() || !here()) phoneInput_ = false; // the Mac's stays with a phone that just took over
+  if (!alone() || !here()) typesThere_ = phoneInput_ = false; // the Mac's stays with a phone that just took over
   if (!here()) {
     setup_ = false;
     if (!o_.several) h_.closeScreens();
@@ -299,7 +299,7 @@ void PhoneBridge::message(const Json &m, const Peer &from) {
   } else if (!current(from)) return;
   else if (t == "phone.input") {
     phoneInput_ = m["on"].yes();
-    if (alone()) typesThere_ = phoneInput_ && m["kbHide"].yes(); // Hide the on-screen keyboard: typing goes through Accessibility
+    typesThere_ = phoneInput_ && m["kbHide"].yes(); // Hide the on-screen keyboard: typing goes through Accessibility
     const Json &via = m["via"], &ph = phone_();
     // The phone's choice (changed there, or on connecting): the same setting here. "auto" there: as it is here.
     if (!tvAdb() && (via.is("adb") || via.is("phone")) && js::truthy(ph) && (ph["input"].text() != via.text() || !js::truthy(ph["inputPicked"]))) {
@@ -324,13 +324,14 @@ void PhoneBridge::switchPhone(const std::string &id) {
     epoch_++; // a look still running for the old phone is done again
     h_.closeScreens();
     stopAll();
+    typesThere_ = false;
     blocked_ = canPair_ = false, pairing_.reset(), misses_ = 0;
     info_ = adbState_ = Json(); // these were the phone's that left
     return h_.forget();
   }
   epoch_++;
   hand_.leave();
-  phoneInput_ = false;
+  typesThere_ = phoneInput_ = false;
   dropControl();
   h_.closeScreens();
   if (h_.views) h_.closeViews();
@@ -347,7 +348,7 @@ void PhoneBridge::stopAll() {
   if (alone()) {
     epoch_++;
     hand_.leave();
-    phoneInput_ = false;
+    typesThere_ = phoneInput_ = false;
     bound_.clear();
     dropControl();
   } else {
