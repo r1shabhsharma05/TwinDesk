@@ -53,6 +53,15 @@ if (!(Get-NetFirewallRule -DisplayName 'TwinDesk Engine' -ErrorAction SilentlyCo
 Put $new
 if ((Ours).Count) { throw "the old one still runs: $((Ours).Name)" }
 'over itself: ok; ' + (Runs)
+# As its own update does: the setup is started by a TwinDesk.exe, which it closes. (A cmd by that name; the mark goes with the old files.)
+$mark = "$at\resources\app\mark"; 'x' | Set-Content $mark
+$by = "$env:TEMP\by-$PID-$(Get-Random)"; New-Item -ItemType Directory $by | Out-Null
+Copy-Item "$env:SystemRoot\System32\cmd.exe" "$by\TwinDesk.exe"; Copy-Item $new "$by\twindesk-update.exe"
+Start-Process "$by\TwinDesk.exe" -ArgumentList '/c', "$by\twindesk-update.exe /S --updated"
+Start-Sleep 3
+for ($k = 0; $k -lt 600 -and (Get-Process twindesk-update -ErrorAction SilentlyContinue); $k++) { Start-Sleep 1 }
+if ((Test-Path $mark) -or !(Test-Path "$at\TwinDesk.exe") -or (Entry)[0].DisplayVersion -ne $version) { throw 'an update started by TwinDesk itself did not go in' }
+'by its own update: ok; ' + (Runs)
 Start-Process "$at\Uninstall TwinDesk.exe" -ArgumentList '/S' -Wait
 for ($k = 0; $k -lt 1200 -and ((Test-Path "$at\TwinDesk.exe") -or (Entry)); $k++) { Start-Sleep -Milliseconds 500 } # it goes on as a copy of itself
 if ((Test-Path "$at\TwinDesk.exe") -or (Entry)) { throw "left: $(Get-ChildItem $at -Recurse -ErrorAction SilentlyContinue | Select-Object -First 5)" }
