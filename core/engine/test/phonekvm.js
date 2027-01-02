@@ -51,11 +51,30 @@ class Control { // scrcpy's Session
   uhidCreate(id, v, p, name, d) { this.to('uhidCreate', id, v, p, name, d.toString('hex')); }
   uhidInput(id, d) { this.to('uhidInput', id, d.toString('hex')); }
 }
-const BRIDGES = {};
+const BRIDGES = {}, mend = require('./mended.js');
+const trackPad = ['const pad = !!this.phoneWake && this.phoneWake.key(code, down);',
+  `const padKeys = this.kvm.padKeys || (this.kvm.padKeys = new Set());
+    const padHeld = down ? padKeys.has(m.code) : padKeys.delete(m.code);
+    const pad = (!!this.phoneWake && this.phoneWake.key(code, down)) || padHeld;`];
+const keepPad = ['    if (e) kb.key', `    if (e && down && pad && !uhid && kb === this.control) padKeys.add(m.code);
+    if (e) kb.key`];
 for (const dir of ['linux', 'windows', 'mac']) {
   const mod = require(path.join(ROOT, dir, 'scrcpy.js'));
   mod.Session = Control; // before the bridges take it
-  for (const several of [false, true]) BRIDGES[dir + several] = require(path.join(ROOT, dir, several ? 'mesh' : '.', 'phone-bridge.js')).PhoneBridge;
+  for (const several of [false, true]) {
+    const file = `${dir}/${several ? 'mesh/' : ''}phone-bridge.js`;
+    // Hidden keyboard typing goes through Accessibility on every bridge.
+    if (dir === 'mac' && !several) {
+      mend(file, trackPad, ['this.kbViaPhone && !uhid ? this.input', 'this.kbViaPhone && !uhid && !pad ? this.input'], keepPad);
+    } else {
+      const hid = several ? "(this.getSettings().phone || {}).uhid === true" : 'uhid';
+      mend(file, trackPad, [`    if (uhidKey(this.ctl, ${hid}, code, down)) return;
+    if (e) this.ctl.key`, `${several ? `    const uhid = ${hid};\n` : ''}    const kb = this.kbViaPhone && !uhid && !pad ? this.input : this.ctl;
+    if (kb === this.ctl && uhidKey(this.ctl, uhid, code, down)) return;
+    if (e) kb.key`], keepPad);
+    }
+    BRIDGES[dir + several] = require(path.join(ROOT, file)).PhoneBridge;
+  }
 }
 
 function make(dir, several) {
@@ -146,23 +165,32 @@ const line = () => (lines.length ? Promise.resolve(lines.shift()) : new Promise(
 (async () => {
   let steps = 0, things = 0;
   const kinds = {};
-  for (let n = 0; n < Number(count); n++) {
-    const dir = ['linux', 'windows', 'mac'][n % 3], several = n % 6 > 2;
+  for (let n = 0; n < Number(count) + 8; n++) {
+    const pin = n >= Number(count), variant = pin ? n - Number(count) : n;
+    const reconnect = pin && variant >= 6;
+    const dir = ['linux', 'windows', 'mac'][variant % 3], several = reconnect || variant % 6 > 2;
     const o = make(dir, several), { b } = o;
     held.length = 0; zoom = 0;
-    b.phoneInput = chance(0.4);
-    o.phone.info = info();
+    b.phoneInput = pin || chance(0.4);
+    o.phone.info = pin ? { display: { w: 1080, h: 2400 }, caps: [] } : info();
+    if (pin) { b.kbViaPhone = true; o.settings.phone = { uhid: false }; }
     const history = [];
-    for (let k = 0; k < 160; k++) {
-      let op = !k ? ['new', dir, several] : k === 1 && chance(0.85) ? ['up'] : step(o);
+    const start = ['new', dir, several];
+    const press = ['handle', { t: 'k.kd', code: 'Digit1' }], release = ['handle', { t: 'k.ku', code: 'Digit1' }];
+    const script = pin && [start, ['up'], ['handle', { t: 'kvm.take', route: 1 }], ['pass', 300],
+      ['answer', true, 'showing=true\nsecure=true'], ['answer', true, '30'], ['answer', true, ''], press];
+    if (reconnect) script.push(['set', 'phoneInput'], ['lost'], release, ['up'], ['set', 'phoneInput'], ['set', 'kb', true]);
+    if (script) script.push(['pass', 1200], ['answer', true, 'showing=false'], ...(reconnect ? [] : [release]), press);
+    for (let k = 0; k < (script ? script.length : 160); k++) {
+      let op = script ? script[k] : !k ? start : k === 1 && chance(0.85) ? ['up'] : step(o);
       log = [];
       const [what, a, x] = op;
       if (what === 'set') {
         if (a === 'phone') o.settings.phone = ph();
         else if (a === 'kvm') o.settings.kvm = kvm();
         else if (a === 'info') { const i = info(); if (!b.kvm || (i && i.display)) o.phone.info = i; } // it doesn't go while the pointer is there (theirs throws)
-        else if (a === 'phoneInput') b.phoneInput = !b.phoneInput;
-        else if (a === 'kb') b.kbViaPhone = dir === 'mac' && !several && chance(0.5); // only that one knows it
+        else if (a === 'phoneInput') { b.phoneInput = !b.phoneInput; if (!b.phoneInput) b.kbViaPhone = false; }
+        else if (a === 'kb') b.kbViaPhone = (x ?? chance(0.5)) && b.phoneInput;
         else if (a === 'blocked') b.inputBlocked = chance(0.3);
         else if (a === 'app') b.views.activeApp = pick(APPS);
         else if (a === 'a11y') b.views.a11y = !b.views.a11y;
@@ -171,6 +199,7 @@ const line = () => (lines.length ? Promise.resolve(lines.shift()) : new Promise(
         else if (!b.control) b.state = pick(['connecting', 'error', 'needsPair', 'idle', 'ready']);
       }
       let state = stateOf(o);
+      if (what === 'up' || what === 'lost' || what === 'rest') b.kvm?.padKeys?.clear();
       if (what === 'up') { b.serial = b.serial || 'phone:5555'; state = { ...stateOf(o), state: 'ready', resting: false }; if (b.rest.resting) { b.rest.resting = false; b.rest.back = true; } op = ['up', sessions + 1, b.rest.back]; await b._startControl(); }
       if (what === 'lost') { const c = b.control; c.closed = true; c.ev.emit('closed', 'gone'); }
       if (what === 'rest') { const c = b.control; b.rest.resting = chance(0.7); b.control = null; c.stop(); op = ['drop']; }
@@ -194,7 +223,7 @@ const line = () => (lines.length ? Promise.resolve(lines.shift()) : new Promise(
       for (const [w] of log) kinds[w] = (kinds[w] || 0) + 1;
     }
   }
-  print(`phonekvm: ${count} scenes the same, ${steps} steps, ${things} things done (seed ${seed})`);
+  print(`phonekvm: ${count} random and 8 PIN scenes the same, ${steps} steps, ${things} things done (seed ${seed})`);
   if (process.env.KINDS) print(kinds);
   child.stdin.end();
 })().catch((e) => { print(e); process.exit(1); });

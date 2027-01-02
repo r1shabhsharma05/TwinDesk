@@ -67,7 +67,7 @@ public:
     Json phone, kvm;           // the settings of those names
     bool swap = false;         // Ctrl and Command, between a Mac and this phone
     bool phoneInput = false;   // TwinDesk there applies phone.in now
-    bool typesThere = false;   // …and types, as its on-screen keyboard is hidden (the Mac's)
+    bool typesThere = false;   // …and types, as its on-screen keyboard is hidden
     bool blocked = false;      // Xiaomi refuses adb's touches
     bool resting = false;      // adb is let go of until it's needed (shared/adbrest.js)
     bool tv = false;           // its caps have 'tv'
@@ -114,6 +114,7 @@ private:
     double push = 0;
     int buttons = 0;
     bool mouse = true, locked = false;
+    std::set<std::string> padKeys; // adb keys held past the PIN pad
   };
   struct Lock {
     bool locked, secure;

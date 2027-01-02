@@ -128,6 +128,7 @@ std::optional<KvmPinch::Screen> PhoneKvm::display() const {
 void PhoneKvm::set(PhoneControl *c) {
   pinch_.gone();
   hid_ = {};
+  if (k_) k_->padKeys.clear();
   control_ = c, controls_++;
 }
 
@@ -339,7 +340,8 @@ void PhoneKvm::key(const Json &m) {
       return control_->text(text);
     }
   }
-  const bool pad = padKey(code, down); // its PIN pad is up: Enter only confirms
+  const bool padHeld = down ? k_->padKeys.count(m["code"].s()) : k_->padKeys.erase(m["code"].s());
+  const bool pad = padKey(code, down) || padHeld; // Enter only confirms; a held key may outlast the pad
   if (!pad && isEnter(code)) {
     if (!down && std::exchange(enterEaten_, false)) return;
     if (down && enter(code)) return void(enterEaten_ = true);
@@ -350,9 +352,10 @@ void PhoneKvm::key(const Json &m) {
   const auto e = keys_.event(code, down);
   PhoneHand *to = hand();
   // With the phone's on-screen keyboard hidden, Android would hand a hardware keyboard's keys to that keyboard (and show it): the text
-  // goes through the phone's Accessibility instead.
-  if (mac && s_.typesThere && !hid) to = &input_;
+  // goes through Accessibility instead, except on the PIN pad or when releasing its keys.
+  if (s_.typesThere && !hid && !pad) to = &input_;
   if (to == hand() && uhid(hid, code, down)) return;
+  if (e.keycode && down && pad && !hid && byControl()) k_->padKeys.insert(m["code"].s());
   if (e.keycode) to->key(down ? android::Down : android::Up, e.keycode, e.meta, mac && !hid && to == &input_ && !isEnter(code) ? m["tc"].s() : "");
 }
 
