@@ -16,7 +16,7 @@
     /(?:best(?:ä|ae?)tigungs|verifizierungs|verifikations|authentifizierungs|sicherheits|aktivierungs|anmelde|zugangs|einmal)code|einmal(?:passwort|kennwort)/.source, // German
     /kod(?:u|em)? (?:weryfikac|potwierdz|autoryzac|uwierzytelni|jednorazow|bezpiecze[ńn]stwa|zabezpiecz|aktywac|logowania|dost[ęe]pu)/.source, // Polish
     /has[łl]o jednorazow|jednorazow[ey] (?:kod|has[łl]o)/.source,
-    /(?:do[ğg]rulama|onay|g[üu]venl[iİ]k|g[iİ]r[iİ][şs]|akt[iİ]vasyon|tek kullan[ıi]ml[ıi]k) (?:kod|[şs][iİ]fre)/.source, // Turkish
+    /(?:do[ğg]rulama|onay|g[üu]venl[iİ]k|g[iİ]r[iİ][şs]|akt[iİ]vasyon|tek kullan[ıi]ml[ıi]k) (?:kod|[şs][iİ]fre|parola)/.source, // Turkish
     /קוד ה?(?:אימות|אבטחה|כניסה|גישה|זיהוי|הזדהות)|(?:קוד|סיסמ[הא]) ה?חד[ -]פעמי/.source, // Hebrew
     /(?:ਤਸਦੀਕ|ਸੁਰੱਖਿਆ) ਕੋਡ/.source, // Punjabi
   ].join('|'), 'i');
@@ -35,15 +35,16 @@
   // new line right after a card or account word ("código de verificación de tu cuenta: 482913" is a
   // code), nor when "is your code" or the like follows the number: a notification's title comes
   // first, with a space, so one titled "Carta" reads "Carta 482913 is your verification code".
-  const NUMBER_OF_MORE = /(?:\b(?:pedido|encomenda|ordine|fa[ct]?tura|faktur[aąęy]?)|bestell(?:ung)?|auftrags?|rechnungs?|zam[óo]wieni[ae]|s[iİ]par[iİ][şs](?:[iİ]n[iİ]z)?|הזמנה|חשבונית|(?:(?:terminad|acabad)[ao] e[nm]|termina (?:en|em|con|in)|cart[ãa]o[^\d]{0,16} final|end(?:et|end) auf|endung|ko[ńn]cz[^\s]+ si[ęe] na|(?:\b(?:tarjeta|cuenta|cart[ãa]o|conta|carta|conto|kart(?:[aąęyıi]|[ıi]n[ıi]z)?)|karten?|konto|konta|rachunku|hesa(?:p|b[ıi]n[ıi]z)|כרטיס|חשבון)(?: visa| mastercard| d[ei] (?:cr[ée]dito|d[ée]bito)| אשראי)?)(?![:\n]))(?: n[uúù]m[^\s]*| n[^\s]{0,2}| מספר|-?nummer|-?nr\.?)?\s*:?\s*\**$/i;
+  const NUMBER_OF_MORE = /(?:\b(?:pedido|encomenda|ordine|fa[ct]?tura|faktur[aąęy]?)|bestell(?:ung)?|auftrags?|rechnungs?|zam[óo]wieni[ae]|s[iİ]par[iİ][şs](?:[iİ]n[iİ]z)?|הזמנה|חשבונית|(?:(?:terminad|acabad)[ao] e[nm]|termina (?:en|em|con|in)|cart[ãa]o[^\d]{0,16} final|end(?:et|end) auf|\bendung|ko[ńn]cz[^\s]+ si[ęe] na|(?:\b(?:tarjeta|cuenta|cart[ãa]o|conta|carta|conto|kart(?:[aąęyıi]|[ıi]n[ıi]z)?)|karten?|konto|konta|rachunku|hesa(?:p|b[ıi]n[ıi]z)|כרטיס|חשבון)(?: visa| mastercard| d[ei] (?:cr[ée]dito|d[ée]bito)| אשראי)?)(?![:\n]))(?: n[uúù]m[^\s]*| n[^\s]{0,2}| מספר|-?nummer|-?nr\.?)?\s*:?\s*\**$/i;
   // Right after the digits: the currency ("1500 €"), but not the next amount's ("Your code is 482913
   // $45.90 at Amazon"), or in Turkish a card, account or order number ("4821 ile biten kart", "4821
   // nolu kart").
-  const NOT_BEFORE = /^(?!\n)\s?(?:(?:[$€£¥₹₩₦₱₺₪]|(?:eur|euros?|usd|gbp|inr|lkr|aud|cad|chf|reais|z[łl]|pln|tl|lira|ש["״]ח)(?!\p{L}))(?!\s?\d)|ile biten|numaral[ıi]|no['’]?lu)/iu;
+  const NOT_BEFORE = /^(?!\n)\s?(?:(?:[$€£¥₹₩₦₱₺₪]|(?:eur|euros?|usd|gbp|inr|lkr|aud|cad|chf|reais|z[łl](?:ot(?:ych|y|e))?|pln|tl(?!;dr)|lira(?:l[ıi]k)?|ש["״]ח)(?!\p{L}))(?!\s?\d)|[iİ]le b[iİ]ten|numaral[ıi]|no['’]?lu)/iu;
+  const LIRA = /^\s?TRY(?!\p{L})/u; // in capitals: "482913 try it now" is a code
   // Right after the digits: "482913 is your Google verification code" — that one is the code,
   // whatever number follows it ("…, order total 5500" was taken instead).
 // Not across a stop or a comma, nor when a number follows the word: "Balance 5500. Code: 482913" is 482913.
-  const CODE_AFTER = new RegExp(`^["')\\]]*[ \\t]+((?:is|was|es|[eéè]|ist|jest|to tw[óo]j|הוא|como|come|als|jako)\\s+(?:(?:your|the|a)\\s+)?(?:[\\p{L}]+\\s+){0,2})?(?:${WORDS.source})(?![^\\d.,;!?\\n]{0,24}\\d{3})`, 'iu');
+  const CODE_AFTER = new RegExp(`^["')\\]]*[ \\t]+((?:is|was|es|[éè]|ist|jest|to tw[óo]j|הוא|como|come|als|jako)\\s+(?:(?:your|the|a)\\s+)?(?:[\\p{L}]+\\s+){0,2})?(?:${WORDS.source})(?![^\\d.,;!?\\n]{0,24}\\d{3})`, 'iu');
 
   function otpOf(text) {
     const raw = String(text || '');
@@ -67,7 +68,7 @@
       const after = raw.slice(start + m[1].length);
       const said = CODE_AFTER.exec(t.slice(start + m[1].length, start + m[1].length + 48)); // [1]: the "is your"
       if (!(said && said[1]) && NUMBER_OF_MORE.test(lead)) continue;
-      if (NOT_BEFORE.test(after)) continue;
+      if (NOT_BEFORE.test(after) || LIRA.test(after)) continue;
       // More digit groups around it: a date (2026-10-08) or a phone number (+44 7911 123456).
       if (/^[ -/]\d{2,}/.test(after) || /\d[ -]$/.test(lead)) continue;
       if (said) return digits;

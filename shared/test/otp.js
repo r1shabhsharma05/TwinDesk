@@ -151,6 +151,18 @@ const cases = [
   ['482913 to Twój kod weryfikacyjny, kwota 5500', '482913'],
   ['482913 doğrulama kodunuz, tutar 5500', '482913'],
   ['Saldo 5500 código de verificación 482913', '482913'],
+  // "and", money in letters and a card's end: what's sent apart isn't in the text.
+  ['Ordine 948201 e codice di verifica inviato per SMS', ''],
+  ['Pedido 948201 e código de segurança enviado por SMS', ''],
+  ['482913 e il tuo codice di verifica', '482913'],
+  ['1500 TRY ödeme için onay kodu gerekli', ''],
+  ['1500 liralık ödeme için onay kodu gerekli', ''],
+  ['Płatność 1500 złotych wymaga: kod autoryzacji wysłany', ''],
+  ['4821 İLE BİTEN kartınız için doğrulama kodu gönderildi', ''],
+  ['OTP für diese Anwendung 482913', '482913'],
+  ['Your code is 482913 TL;DR enter it now', '482913'],
+  ['Your code is 482913 try it now', '482913'],
+  ['Tek kullanımlık parolanız: 482913', '482913'],
   // Joined to the word by a hyphen, as senders write it: still the code, and the other kinds of
   // "code" and a date after such a word still aren't.
   ['OTP-482913 is your one-time password', '482913'],
