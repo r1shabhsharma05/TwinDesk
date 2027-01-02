@@ -122,8 +122,7 @@ private:
   Options o_;
   Sock own_, standard_;
   std::vector<Device> found_; // in the order they were first seen
-  std::map<std::string, std::function<void(const Json &)>> waiters_; // by address
-  std::vector<std::pair<std::string, std::function<void(const Json &)>>> asked_; // Mac: several may ask the same one
+  std::vector<std::pair<std::string, std::function<void(const Json &)>>> asked_; // several may ask the same one
   std::set<std::string> told_;
   int timer_ = 0, beats_ = 0;
   bool on_ = false, running_ = false, localNetwork_ = true; // Mac: whether the system lets us speak to the network

@@ -186,7 +186,7 @@ void Discovery::stop() {
   alive_ = std::make_shared<bool>(true); // what still waits is told nothing
   for (Sock *s : {&own_, &standard_}) loop_.cancel(s->retry), s->retry = 0, close(*s);
   loop_.cancel(timer_), timer_ = 0;
-  waiters_.clear(), asked_.clear();
+  asked_.clear();
 }
 // One timer for all three: the beacon, the stale ones gone, every fifth time a probe.
 void Discovery::tick() {
@@ -413,34 +413,21 @@ void Discovery::ask(const std::string &address, std::function<void(const Json &)
   if (!isIPv4(address)) return done(Json());
   const std::weak_ptr<bool> w = alive_;
   auto answered = std::make_shared<bool>(false);
-  if (o_.mac) {
-    const auto me = std::make_shared<std::function<void(const Json &)>>(std::move(done));
-    const auto end = [w, answered, me](const Json &d) {
-      if (w.expired() || *answered) return;
-      *answered = true;
-      (*me)(d);
-    };
-    asked_.emplace_back(address, end);
-    loop_.after(kProbeReply, [this, w, answered, end, address] {
-      if (w.expired() || *answered) return;
-      const auto x = std::find_if(asked_.begin(), asked_.end(), [&](const auto &y) { return y.first == address; }); // the oldest one's time is up first
-      if (x != asked_.end()) asked_.erase(x);
-      end(Json());
-    });
-    probe(address);
-    loop_.after(kAgain, [this, w, address] { if (!w.expired() && std::any_of(asked_.begin(), asked_.end(), [&](const auto &y) { return y.first == address; })) probe(address); });
-    return;
-  }
-  const auto end = [this, w, address, answered, done = std::move(done)](const Json &d) {
+  const auto me = std::make_shared<std::function<void(const Json &)>>(std::move(done));
+  const auto end = [w, answered, me](const Json &d) {
     if (w.expired() || *answered) return;
     *answered = true;
-    waiters_.erase(address);
-    done(d);
+    (*me)(d);
   };
-  waiters_[address] = end;
-  loop_.after(kProbeReply, [end] { end(Json()); });
+  asked_.emplace_back(address, end); // several may ask the same one: every one hears the answer
+  loop_.after(kProbeReply, [this, w, answered, end, address] {
+    if (w.expired() || *answered) return;
+    const auto x = std::find_if(asked_.begin(), asked_.end(), [&](const auto &y) { return y.first == address; }); // the oldest one's time is up first
+    if (x != asked_.end()) asked_.erase(x);
+    end(Json());
+  });
   probe(address);
-  loop_.after(kAgain, [this, w, address] { if (!w.expired() && waiters_.count(address)) probe(address); }); // UDP may drop one
+  loop_.after(kAgain, [this, w, address] { if (!w.expired() && std::any_of(asked_.begin(), asked_.end(), [&](const auto &y) { return y.first == address; })) probe(address); }); // UDP may drop one
 }
 void Discovery::send(const Json &m, const std::string &address, int port, bool standard) {
   if (own_.fd < 0 || !isIPv4(address)) return;
@@ -517,9 +504,8 @@ void Discovery::took(std::string_view text, const std::string &from, int port, b
   else if (found_.size() < kMost) found_.push_back(d);
   else return;
 
+  if (!o_.mac) answer = full(d);
   const std::weak_ptr<bool> w = alive_;
-  const auto x = waiters_.find(from);
-  const auto done = x == waiters_.end() ? nullptr : x->second; // it takes itself out
   std::vector<std::function<void(const Json &)>> all;
   for (size_t k = 0; k < asked_.size();) {
     if (asked_[k].first != from) k++;
@@ -527,7 +513,6 @@ void Discovery::took(std::string_view text, const std::string &from, int port, b
   }
   if (invite && !w.expired() && onInvite) onInvite(full(d));
   if (changed && !w.expired()) change();
-  if (done && !w.expired()) done(full(d));
   for (const auto &fn : all) if (!w.expired()) fn(answer);
 }
 

@@ -9,6 +9,8 @@ $cc test/appmacstop.cpp -o out/appmacstop-test -lpthread
 out/appmacstop-test
 $cc test/ownnet.cpp -o out/ownnet-test
 out/ownnet-test
+$cc test/asktwice.cpp loop.cpp discovery.cpp lantype.cpp -o out/asktwice-test -lpthread
+out/asktwice-test
 $cc test/appmacfiles.cpp appmacfiles.cpp -o out/appmacfiles-test
 node test/appmacfiles.js out/appmacfiles-test
 $cc test/appmacfront.cpp appmacfiles.cpp fclip.cpp -o out/appmacfront-test
