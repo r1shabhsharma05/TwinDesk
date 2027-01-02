@@ -9,6 +9,15 @@ switches on only when both sides have it ([how that's decided](docs/capabilities
 Numbers like (#143) are [issues and pull requests](https://github.com/InukaAsith/TwinDesk/issues).
 Everyone who sent code, reported a problem or tested is thanked under their version.
 
+## 4.0.5
+
+- **Mirroring:** a screen over TdStream no longer stutters on 2.4 GHz Wi-Fi: a picture that's only late is waited for, where a whole new one was asked for before. Update the device you watch on.
+- **Linux:** a phone's screen no longer stays at *Waiting for the picture* with newer versions of WebKitGTK (#1061).
+- **Linux:** the window no longer stays blank on computers whose NVIDIA chip runs on nouveau (#1064).
+- **Notifications:** one-time codes are found in Spanish, Portuguese, Italian, German, Polish, Turkish, Hebrew and Punjabi too (#1060 by [@ryrk1020](https://github.com/ryrk1020)).
+- **Windows:** an old *Send to* shortcut that couldn't be removed is tried again, and the new ones are made meanwhile (#1062 by [@r1shabhsharma05](https://github.com/r1shabhsharma05)).
+- **Windows, Linux:** looking for the same device from two places at once answers both (#931, #1063 by [@r1shabhsharma05](https://github.com/r1shabhsharma05)).
+
 ## 4.0.4
 
 - **Mouse and keyboard:** the pointer no longer goes home by itself after two seconds without moving (#1058).

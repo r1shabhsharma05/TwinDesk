@@ -14,8 +14,8 @@ android {
         minSdk = 29 // Android 10: wireless debugging needs 11, everything else works from 10
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 40004
-        versionName = "4.0.4"
+        versionCode = 40005
+        versionName = "4.0.5"
         providers.gradleProperty("appVersion").orNull?.let { v -> // -PappVersion=4.0.0
             versionName = v
             versionCode = v.split('.').let { it[0].toInt() * 10000 + it[1].toInt() * 100 + it[2].toInt() }
