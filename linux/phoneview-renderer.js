@@ -1,5 +1,5 @@
 // TwinDesk — Copyright (C) 2026 inukaasith. GPL-3.0, see LICENSE.
-// The phone window: decodes the phone's H.264 (WebCodecs, Annex B with SPS/PPS in band) onto a
+// The phone window: decodes the phone's H.264 (WebCodecs) onto a
 // canvas, plays its sound (raw 48 kHz stereo PCM through pcm-worklet.js), and turns this
 // computer's mouse, touchpad and keyboard into the phone's touches, scrolls and keys (port of
 // windows/phoneview-renderer.js):
@@ -35,6 +35,7 @@
   let size = null; // video size
   let decoder = null;
   let config = null; // SPS/PPS, sent in front of the next key frame
+  let avcC = null; // or given to the decoder by themselves (H.264)
   let waitingKey = true;
   // Skip to the next keyframe, and ask the phone for one now (it sends one only every ~10 s):
   // the frames in between build on each other, so drawing them on a gap smears the picture.
@@ -103,6 +104,41 @@
       }
     }
     return 'avc1.42e01f';
+  }
+
+  // WebKitGTK takes H.264 for "avc1" in its other form: SPS and PPS beside the stream (an avcC record, ISO/IEC 14496-15
+  // 5.3.3.1), and each NAL's length where Annex B has a start code. Newer ones refuse Annex B altogether (#1061).
+  function nalsOf(b) {
+    const list = [];
+    let from = -1;
+    for (let i = 0; i + 2 < b.length; i++) {
+      if (b[i + 2] > 1) { i += 2; continue; } // no start code begins at any of these three
+      if (b[i] !== 0 || b[i + 1] !== 0 || b[i + 2] !== 1) continue;
+      if (from >= 0) list.push([from, i]);
+      from = i + 3;
+      i += 2;
+    }
+    if (from >= 0) list.push([from, b.length]);
+    return list.map(([a, z]) => { while (z > a && b[z - 1] === 0) z--; return b.subarray(a, z); }).filter((n) => n.length);
+  }
+  function avcCOf(cfg) { // null: no H.264, or not whole
+    const all = nalsOf(cfg);
+    const sps = all.find((n) => (n[0] & 0x1f) === 7);
+    const pps = all.find((n) => (n[0] & 0x1f) === 8);
+    if (!sps || sps.length < 4 || !pps) return null;
+    return Uint8Array.from([1, sps[1], sps[2], sps[3], 0xff, 0xe1, sps.length >> 8, sps.length & 255, ...sps, 1, pps.length >> 8, pps.length & 255, ...pps,
+      ...(sps[1] === 100 ? [0xfd, 0xf8, 0xf8, 0] : [])]); // High is 4:2:0 with 8 bits
+  }
+  function avccOf(data) {
+    const all = nalsOf(data).filter((n) => ![7, 8, 9].includes(n[0] & 0x1f));
+    const out = new Uint8Array(all.reduce((sum, n) => sum + 4 + n.length, 0));
+    let at = 0;
+    for (const n of all) {
+      new DataView(out.buffer).setUint32(at, n.length);
+      out.set(n, at + 4);
+      at += 4 + n.length;
+    }
+    return out;
   }
 
   let rail = null;
@@ -207,7 +243,7 @@
       },
     });
     // No preference: many Linux setups have no hardware H.264 decoding (VA-API) for Chromium.
-    decoder.configure({ codec, optimizeForLatency: true, hardwareAcceleration: hwDecode ? 'no-preference' : 'prefer-software' });
+    decoder.configure({ codec, ...(avcC ? { description: avcC } : {}), optimizeForLatency: true, hardwareAcceleration: hwDecode ? 'no-preference' : 'prefer-software' });
   }
   let hwDecode = true;
   const sent = []; // when the last pictures are from, µs
@@ -220,7 +256,9 @@
     const data = p.data instanceof Uint8Array ? p.data : new Uint8Array(p.data);
     if (p.config) {
       config = data;
-      makeDecoder(codecOf(data));
+      const codec = codecOf(data);
+      avcC = codec.startsWith('avc1') ? avcCOf(data) : null;
+      makeDecoder(codec);
       waitingKey = true;
       return;
     }
@@ -231,7 +269,10 @@
     const behind = decoder.decodeQueueSize;
     if (behind > 4 && !p.key && p.pts - (sent[sent.length - behind] || 0) > 60000) return needKey();
     let chunk = data;
-    if (p.key && config) {
+    if (avcC) {
+      chunk = avccOf(data);
+      if (!chunk.length) return;
+    } else if (p.key && config) {
       chunk = new Uint8Array(config.length + data.length);
       chunk.set(config, 0);
       chunk.set(data, config.length);
