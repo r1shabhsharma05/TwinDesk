@@ -51,6 +51,13 @@ body { timeline-scope: --side; }
 #side-scroll { scroll-timeline: --side block; }
 #side-scroll::before { content: ''; flex: none; height: 78px; } /* its place at the top of the list */
 #sidebar { position: relative; }
+/* No row under the logo and name: their place is masked, and opens only once they are up in the bar. The edges stay, for the scroll bar.
+   Only where they move: with reduced motion they don't, nor without scroll timelines. */
+@supports (animation-timeline: --side) { @media (prefers-reduced-motion: no-preference) {
+  #side-scroll { --cut: 64px; mask: linear-gradient(90deg, #000 8px, #0000 0 calc(100% - 8px), #000 0) 0 0 / 100% 100%, linear-gradient(#000 0 0) 0 100% / 100% calc(100% - var(--cut)) no-repeat; }
+} }
+body.has-titlebar #side-scroll { --cut: 74px; }
+@container style(--up: 1) { #sidebar #side-scroll { --cut: 0px; transition: mask-size .12s ease-out .26s; } }
 .identity { --d: 1; --in: 0px; /* closer together */ --bx: 12px; --by: 19px; --y: 48px; position: absolute; inset-inline-start: 14px; top: var(--y); width: 196px; height: 60px; padding: 0; margin: 0;
   display: block; z-index: 5; pointer-events: none; }
 html[dir="rtl"] .identity { --d: -1; padding: 0; }
@@ -65,7 +72,7 @@ html[dir="rtl"] .identity :is(.app-mark, .app-word, .app-pills) { transform-orig
 .identity .app-pills > * { flex: none; margin: 0; }
 .identity .peer { position: absolute; inset-inline-start: 0; top: calc(var(--ny) + 25px); max-width: 122px; }
 .identity .who:has(.app-pills > :not([hidden])) .peer { top: 44px; }
-#titlebar, .identity { --up: 0; animation: brand-up linear both; animation-timeline: --side; animation-range: 0px 28px; } /* turns halfway: 14px, before the list reaches it */
+#titlebar, #sidebar { --up: 0; animation: brand-up linear both; animation-timeline: --side; animation-range: 0px 28px; } /* turns halfway: 14px, before the list reaches it */
 @keyframes brand-up { from { --up: 0; } to { --up: 1; } }
 .identity :is(.app-mark, .app-word) { transition: transform .26s cubic-bezier(.3, .7, .2, 1); }
 .identity .app-pills { transition: translate .12s ease-out .14s, transform .26s cubic-bezier(.3, .7, .2, 1); } /* back: down first, then under the name */
@@ -84,7 +91,7 @@ html[dir="rtl"] body:not(.has-titlebar) .identity { --bx: 14px; }
 @media (display-mode: fullscreen) { body:not(.has-titlebar) .identity { --bx: 14px; } } /* they are gone there */
 /* General > Appearance > Logo and name: Title bar; and first setup, which has no sidebar: in the bar from the start. */
 html[data-brand="bar"] #side-scroll::before { height: 0; }
-:is(html[data-brand="bar"], body.setup) :is(#titlebar, .identity) { --up: 1; animation: none; }
+:is(html[data-brand="bar"], body.setup) :is(#titlebar, #sidebar) { --up: 1; animation: none; }
 
 .titlebar-controls {
   margin-inline-start: auto;
