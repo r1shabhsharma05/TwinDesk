@@ -7,6 +7,7 @@ const cp = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+require('./mended.js')('mac/store.js', ['acceptDrops: false', 'acceptDrops: true']); // Accept files: on in a new install
 const store = require('../../../mac/store.js');
 const COUNT = Number(process.argv[3] || 1500), SEED = Number(process.argv[4] || Date.now() % 1e6);
 let n = SEED >>> 0;

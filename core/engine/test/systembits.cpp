@@ -154,7 +154,7 @@ int main(int argc, char **argv) {
         h.scripts = v["scripts"].s(), h.exe = v["exe"].s();
       }
       f = std::make_unique<Firewall>(w.clock, h);
-    } else if (op == "check") f->check();
+    } else if (op == "check") f->check(v.yes());
     else if (op == "fix") f->fix();
     else if (op == "answer") w.answer(q);
 #ifdef __linux__

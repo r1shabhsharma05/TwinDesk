@@ -552,9 +552,9 @@ Json settings::normalize(const Json &s, bool win) {
   const Json &folder = files["receivedFolder"];
   Json from = "all";
   if (files["mountFrom"].kind() == Json::Array) from = texts(files["mountFrom"], any), first(from.items(), 32);
-  o.set("files", Json{{"dropToMac", off(files["dropToMac"])}, {"shelf", off(files["shelf"])}, {"flickOpen", off(files["flickOpen"])}, {"clipReceived", off(files["clipReceived"])},
+  o.set("files", Json{{"dropToMac", yes(files["dropToMac"])}, {"shelf", off(files["shelf"])}, {"flickOpen", off(files["flickOpen"])}, {"clipReceived", off(files["clipReceived"])},
     {"outboxHours", one(files["outboxHours"], {0, 1, 24, 168}, 24)}, {"shareOn", off(files["shareOn"])}, {"shareFolder", files["shareFolder"].s()}, {"mountMac", off(files["mountMac"])}, {"mountFrom", from},
-    {"acceptFromMac", off(files["acceptFromMac"])}, {"edgeDrag", off(files["edgeDrag"])}, {"flickThrow", off(files["flickThrow"])}, {"flick", one(files["flick"], {"none"}, "glow")},
+    {"acceptFromMac", yes(files["acceptFromMac"])}, {"edgeDrag", off(files["edgeDrag"])}, {"flickThrow", off(files["flickThrow"])}, {"flick", one(files["flick"], {"none"}, "glow")},
     {"dragShow", yes(files["dragShow"])}, {"dragStyle", one(files["dragStyle"], {"glow"}, "edge")}, {"shortcuts", off(files["shortcuts"])}, {"copyKeys", accel(files["copyKeys"], "Control+Alt+C")},
     {"pasteKeys", accel(files["pasteKeys"], "Control+Alt+V")}, {"plain", off(files["plain"])},
     {"receivedFolder", folder.kind() == Json::String && js::length(folder.s()) <= 1000 && absolute(folder.s(), win) ? folder.s() : ""}});
@@ -663,7 +663,7 @@ static const char *const kMac = R"json({"macId":null
   ,"remote":{"allow":false}
   ,"camera":{"on":false,"share":false,"device":"","virtual":false,"rotate":0,"target":"obs"}
   ,"terminal":{"allowPc":false,"connectPc":false}
-  ,"files":{"flick":"glow","flickThrow":false,"dragShow":true,"dragStyle":"edge","shelf":false,"acceptDrops":false,"folder":"","reveal":true,"dragEdge":false,"flickOpen":false,"clipReceived":false,"outboxHours":24,"plain":false,"shortcuts":false,"copyKeys":"Control+Alt+C","pasteKeys":"Control+Alt+V"}
+  ,"files":{"flick":"glow","flickThrow":false,"dragShow":true,"dragStyle":"edge","shelf":false,"acceptDrops":true,"folder":"","reveal":true,"dragEdge":false,"flickOpen":false,"clipReceived":false,"outboxHours":24,"plain":false,"shortcuts":false,"copyKeys":"Control+Alt+C","pasteKeys":"Control+Alt+V"}
   ,"notifs":{"send":false,"receive":false,"hideText":false,"muted":[],"style":"","look":"card","at":"","otpCopy":false,"takeAll":false,"followDnd":false,"quiet":{"on":false,"from":"22:00","to":"07:00"},"phoneApps":{},"fromApps":{},"batteryAlerts":false,"disconnectAlerts":false}
   ,"apps":{"offer":false,"onVirtual":false,"moveWindows":false,"moveKey":"MetaRight","hidden":[]}
   ,"papps":{"on":false}

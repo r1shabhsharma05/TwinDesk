@@ -277,38 +277,51 @@ bool Firewall::covers(const std::string &list, int port, const std::string &prot
 
 // The zones firewalld uses now (each network interface's, else the default one).
 void Firewall::active(Zones done) {
-  h_.run({"firewall-cmd", "--get-active-zones"}, 8000, mine([this, done = std::move(done)](const Ran &r) {
+  h_.run({"firewall-cmd", "--get-active-zones"}, ms(), mine([this, done = std::move(done)](const Ran &r) {
     const auto l = r.code == 0 ? zones(r.out) : std::vector<std::string>{};
     if (!l.empty()) return done(l);
-    h_.run({"firewall-cmd", "--get-default-zone"}, 8000, mine([done](const Ran &r) { done(r.code == 0 && !r.out.empty() ? std::vector<std::string>{r.out} : std::vector<std::string>{}); }));
+    h_.run({"firewall-cmd", "--get-default-zone"}, ms(), mine([done](const Ran &r) { done(r.code == 0 && !r.out.empty() ? std::vector<std::string>{r.out} : std::vector<std::string>{}); }));
   }));
 }
 
 // Both ports open in every active zone, as a port or inside a range (Fedora Workstation's zone opens 1025-65535, which --query-port doesn't count) (#267).
-void Firewall::open(std::function<void(bool)> done) {
+// null: firewalld didn't say (the password prompt was closed, say), and it isn't asked again.
+void Firewall::open(std::function<void(const Json &)> done) {
   active([this, done = std::move(done)](const std::vector<std::string> &l) {
     if (!l.empty()) return zone(l, done);
-    h_.run({"firewall-cmd", "--query-port=" + std::to_string(h_.tcp) + "/tcp"}, 8000, mine([this, done](const Ran &a) {
-      h_.run({"firewall-cmd", "--query-port=" + std::to_string(h_.udp) + "/udp"}, 8000, mine([done, yes = a.out == "yes"](const Ran &b) { done(yes && b.out == "yes"); }));
+    h_.run({"firewall-cmd", "--query-port=" + std::to_string(h_.tcp) + "/tcp"}, ms(), mine([this, done](const Ran &a) {
+      if (a.out != "yes") return done(a.out == "no" ? Json(false) : Json());
+      h_.run({"firewall-cmd", "--query-port=" + std::to_string(h_.udp) + "/udp"}, ms(), mine([done](const Ran &b) { done(b.out == "yes" ? Json(true) : b.out == "no" ? Json(false) : Json()); }));
     }));
   });
 }
-void Firewall::zone(std::vector<std::string> left, std::function<void(bool)> done) {
+void Firewall::zone(std::vector<std::string> left, std::function<void(const Json &)> done) {
   if (left.empty()) return done(true);
   const std::string z = left.front();
   left.erase(left.begin());
-  h_.run({"firewall-cmd", "--zone=" + z, "--list-ports"}, 8000, mine([this, left = std::move(left), done = std::move(done)](const Ran &r) {
-    if (r.code != 0 || !covers(r.out, h_.tcp, "tcp") || !covers(r.out, h_.udp, "udp")) return done(false);
+  h_.run({"firewall-cmd", "--zone=" + z, "--list-ports"}, ms(), mine([this, left = std::move(left), done = std::move(done)](const Ran &r) {
+    if (r.code != 0) return done(Json());
+    if (!covers(r.out, h_.tcp, "tcp") || !covers(r.out, h_.udp, "udp")) return done(false);
     zone(left, done);
   }));
 }
 
+// Some systems want a password just to read firewalld's ports (Arch), and for `firewall-cmd --state` too, so systemd is asked whether it's on. By
+// itself the app never brings that prompt up: a prompt that's cut short counts as a wrong password, and a few of them lock the account (#1054).
+// "Check again" may, and then there's time to type it.
 void Firewall::linux_(bool fixed, std::function<void(const Json &)> done) {
   h_.run({"systemctl", "is-active", "ufw"}, 8000, mine([this, fixed, done = std::move(done)](const Ran &r) {
     if (r.out == "active") return done(Json{{"ok", fixed}, {"tool", "ufw"}, {"message", fixed ? "ufw lets TwinDesk in" : "ufw is on and may block TwinDesk."}});
-    h_.run({"firewall-cmd", "--state"}, 8000, mine([this, done](const Ran &r) {
-      if (r.out != "running") return done(Json{{"ok", true}, {"tool", ""}, {"message", "No firewall is on"}});
-      open([done](bool ok) { done(Json{{"ok", ok}, {"tool", "firewalld"}, {"message", ok ? "firewalld lets TwinDesk in" : "firewalld blocks TwinDesk."}}); });
+    h_.run({"systemctl", "is-active", "firewalld"}, 8000, mine([this, done](const Ran &r) {
+      if (r.out != "active") return done(Json{{"ok", true}, {"tool", ""}, {"message", "No firewall is on"}});
+      const auto look = [this, done] {
+        open([done](const Json &ok) { done(Json{{"ok", ok}, {"tool", "firewalld"}, {"message", ok.is(true) ? "firewalld lets TwinDesk in" : ok.is(false) ? "firewalld blocks TwinDesk." : ""}}); });
+      };
+      if (asked_) return look();
+      h_.run({"sh", "-c", "exec pkcheck --action-id org.fedoraproject.FirewallD1.config.info --process $PPID"}, 8000, mine([this, done, look](const Ran &r) {
+        if (r.code == 0) return look();
+        done(Json{{"ok", opened_ ? Json(true) : Json()}, {"tool", "firewalld"}, {"message", opened_ ? "firewalld lets TwinDesk in" : ""}});
+      }));
     }));
   }));
 }
@@ -317,6 +330,7 @@ void Firewall::asRoot(const std::string &script) {
   h_.run({"pkexec", "sh", "-c", script}, 120000, mine([this](const Ran &r) {
     if (r.code != 0) return failed(r.code == 126 ? "the password prompt was closed" : r.err.empty() ? "pkexec failed" : r.err);
     if (fw_["tool"].is("ufw")) h_.keep(Json{{"fixed", true}, {"ports", std::to_string(h_.tcp) + "/" + std::to_string(h_.udp)}});
+    else opened_ = true;
     linux_(true, [this](const Json &r) { found(r); });
   }));
 }
@@ -366,7 +380,8 @@ void Firewall::mac(std::function<void(const Json &)> done) {
 void Firewall::found(Json r) { r.set("checking", false), fw_ = std::move(r), h_.change(); }
 void Firewall::failed(const std::string &why) { fw_.set("checking", false), fw_.set("message", "Not fixed: " + why), h_.change(); }
 
-void Firewall::check() {
+void Firewall::check(bool asked) {
+  asked_ = asked;
   fw_.set("checking", true), h_.change();
   const auto then = [this](const Json &r) { found(r); };
   if (h_.ps) return windows(then);
@@ -376,6 +391,7 @@ void Firewall::check() {
 }
 void Firewall::fix() {
   if (h_.macExe) return;
+  asked_ = false;
   fw_.set("checking", true), h_.change();
   h_.ps ? fixWindows() : fixLinux();
 }

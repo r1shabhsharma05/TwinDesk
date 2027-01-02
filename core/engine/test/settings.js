@@ -11,6 +11,7 @@ const r = () => { n = (n + 0x6d2b79f5) >>> 0; let t = Math.imul(n ^ (n >>> 15), 
 const pick = (l) => l[Math.floor(r() * l.length)], times = (k, fn) => Array.from({ length: Math.floor(r() * (k + 1)) }, fn);
 
 require('../../../shared/protocol.js').RESISTANCE_PX = 0; // different on purpose: a new install crosses at once
+for (const d of ['linux', 'windows']) require('./mended.js')(d + '/settings.js', ['bool(files.dropToMac, false)', 'bool(files.dropToMac, true)'], ['bool(files.acceptFromMac, false)', 'bool(files.acceptFromMac, true)']); // Send and Accept files: on in a new install
 const modules = {};
 for (const os of ['linux', 'win']) { // what a path is depends on the system it runs on
   const was = path.isAbsolute;

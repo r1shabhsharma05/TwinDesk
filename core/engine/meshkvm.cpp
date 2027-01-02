@@ -257,7 +257,7 @@ std::string MeshKvm::whyNot(const std::string &id, bool paths) const {
 }
 bool MeshKvm::flicks(const std::string &id) const {
   const Json &f = s_["files"];
-  return !o_.flickOff() && (mac_ ? f["flickThrow"].yes() : f["flickThrow"] && f["dropToMac"]) && up(id);
+  return !o_.flickOff() && (mac_ ? f["flickThrow"].yes() : bool(f["flickThrow"])) && up(id);
 }
 Json MeshKvm::flickSides(const std::vector<Side> &cross) const { // files thrown there are sent, though the pointer doesn't go there
   std::vector<Side> o;

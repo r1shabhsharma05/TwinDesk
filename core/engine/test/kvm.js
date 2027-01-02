@@ -7,6 +7,11 @@ const b = require('./kvmbench.js');
 const { P, say, int, pick, some, often, r, SIDES, DEVS, IDS, screens, end, rules, settingsOf, inputEv, offset, drag, answers, good, then } = b;
 const { destination } = require('../../../linux/kde/moves.js'); // KDE's own moving
 const KVM = { linux: require('../../../linux/mesh/kvm.js'), windows: require('../../../windows/mesh/kvm.js'), mac: require('../../../mac/mesh/kvm.js').Kvm };
+// Flick needs no Send files of its own (TwinDesk 3's did on Linux and Windows): the JavaScript is asked as if that were on.
+for (const K of [KVM.linux, KVM.windows]) {
+  const was = K.prototype._flicks;
+  K.prototype._flicks = function (id) { return was.call(Object.create(this, { settings: { value: { ...this.settings, files: { ...this.settings.files, dropToMac: true } } } }), id); };
+}
 const SYNC = Object.fromEntries(['linux', 'windows', 'mac'].map((o) => [o, require(`../../../${o}/mesh/layout-sync.js`)]));
 const has = (what, id) => (b.env[what] || []).includes(id);
 

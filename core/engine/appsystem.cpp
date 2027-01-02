@@ -270,7 +270,7 @@ void AppSystem::note(std::string text, bool again) {
 
 bool AppSystem::call(const std::string &name, const Json &a) {
   if (name == "setStartup") login(a.yes());
-  else if (name == "checkFirewall") firewall_->check();
+  else if (name == "checkFirewall") firewall_->check(true);
   else if (name == "fixFirewall") firewall_->fix();
 #ifdef __linux__
   else if (name == "fixInput") input_->fix(mine([this](const std::string &why) { note(why.empty() ? "Done. Only the TwinDesk helper can read and control the mouse and keyboard." : "Not fixed: " + why, true); }));

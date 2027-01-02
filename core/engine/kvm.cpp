@@ -249,7 +249,7 @@ bool Kvm::dragsOut() const {
 }
 bool Kvm::flicks() const { // files thrown there are sent, though the pointer doesn't go there
   const Json &f = s_["files"];
-  return connected_ && !o_.flickOff() && (mac_ ? f["flickThrow"].yes() : f["flickThrow"] && f["dropToMac"]);
+  return connected_ && !o_.flickOff() && (mac_ ? f["flickThrow"].yes() : bool(f["flickThrow"]));
 }
 std::optional<Json> Kvm::flickTo(const std::string &at, double offset) const {
   const Side s = sideOf(at);

@@ -2055,6 +2055,14 @@ private:
     if (bleLine_) bleLine_->queued = double(ble::Pipe::backlog());
     if (!l.empty()) lineTimer_ = loop_.after(200, [this] { lineTimer_ = 0, lines(); });
   }
+  // Mouse and keyboard shared: both ends hear of each other twice a second, whether anything moves or not (Kvm: two seconds of
+  // silence, and the pointer goes home).
+  void sharedWith() {
+    loop_.cancel(shareTimer_);
+    line(sharedTo_);
+    if (const auto s = mesh_->hub().connected(sharedTo_); s && !s->ble()) s->send(Json{{"t", "ping"}, {"ts", loop_.now()}});
+    shareTimer_ = loop_.after(500, [this] { shareTimer_ = 0, sharedWith(); });
+  }
   // Bluetooth, for a device that isn't on this network, and Wi-Fi made for it when it's needed.
   void nearby(const std::string &fp) {
     AppNear::Hooks n;
@@ -2391,7 +2399,12 @@ private:
       settings_.set(section, x), save(), push();
     };
     h.select = [this](const std::string &id) { if (mesh_) mesh_->hub().select(id); };
-    h.busy = [this](const std::string &id, bool on) { if (mesh_) mesh_->hub().setBusy(id, on ? std::optional<bool>(true) : std::nullopt); };
+    h.busy = [this](const std::string &id, bool on) {
+      if (!mesh_) return;
+      mesh_->hub().setBusy(id, on ? std::optional<bool>(true) : std::nullopt);
+      if (!on) return loop_.cancel(shareTimer_), shareTimer_ = 0, void();
+      sharedTo_ = id, sharedWith();
+    };
     h.releaseInput = [this] { letGo(); };
     h.moveWindow = [this](const Json &m, const std::string &to) { if (pcApps_) pcApps_->moveWindow(m, to); };
     h.numbers = [this](const std::string &list) { hud_->numbers(list); };
@@ -3937,7 +3950,7 @@ private:
     stats_.reset(), api_.reset(), guard_.reset(), debug_.reset(), pairs_.reset();
     ctl_.reset(), ctlAll_.reset(), perf_.reset(), ours_.reset();
     shelf_.reset(), putIn_ = nullptr, updates_.reset(), asking_.reset(), notifs_.reset();
-    loop_.cancel(lineTimer_), lines_.clear();
+    loop_.cancel(lineTimer_), loop_.cancel(shareTimer_), shareTimer_ = 0, lines_.clear();
     mount_.reset(); // nothing's left on a drive whose server went
     tools_.reset(), cable_.reset(); // before the windows and the connections it uses
     decks_.clear(), deck_.reset(), deckHere_.reset();
@@ -5484,6 +5497,8 @@ private:
   std::string hubPhone_, inputFrom_, takenBy_, knownSum_; // the phone whose calls and messages these are; whose hand is on our screen
   std::map<std::string, bool> meshes_; // it speaks the mesh
   std::map<std::string, std::shared_ptr<KvmInput::Line>> lines_;
+  std::string sharedTo_; // the device the mouse and keyboard are shared with now
+  int shareTimer_ = 0;
   int lineTimer_ = 0;
   std::unique_ptr<Server> server_;
   std::unique_ptr<HomeRelay> relay_; // one device at a time has it

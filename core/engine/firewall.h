@@ -58,7 +58,7 @@ public:
   Firewall(Clock &c, Hooks h) : clock_(c), h_(std::move(h)) {}
   ~Firewall() { *alive_ = false; }
   const Json &view() const { return fw_; }
-  void check();
+  void check(bool asked = false); // asked: somebody pressed Check again
   void fix();
 
   static Json interpret(const Json &payload); // Windows'
@@ -73,8 +73,9 @@ private:
   void mac(std::function<void(const Json &)> done);
   void linux_(bool fixed, std::function<void(const Json &)> done);
   void active(Zones done);
-  void open(std::function<void(bool)> done);
-  void zone(std::vector<std::string> left, std::function<void(bool)> done);
+  void open(std::function<void(const Json &)> done);
+  void zone(std::vector<std::string> left, std::function<void(const Json &)> done);
+  int ms() const { return asked_ ? 120000 : 8000; }
   void fixWindows();
   void fixLinux();
   void asRoot(const std::string &script);
@@ -83,6 +84,7 @@ private:
   Clock &clock_;
   const Hooks h_;
   Json fw_{{"checking", true}, {"ok", Json()}, {"message", "Checking…"}};
+  bool asked_ = false, opened_ = false; // opened_: Fix opened firewalld's ports just now
   std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
 };
 

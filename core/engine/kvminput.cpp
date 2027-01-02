@@ -79,17 +79,12 @@ struct KvmInput::There {
     return x == lines.end() ? none : *x->second;
   }
 
-  // When it last said something. It's the main thread that hears it: while that one is stuck, the silence is ours and not the
-  // other computer's, as long as its lane answers.
+  // When it last said something. An answer on its lane counts too (it's asked several times a second, and down within half a
+  // second without one): with the mouse still, the session has only a ping a second, which a dozing Wi-Fi holds back.
   double heard(const std::string &id) {
-    const bool stuck = beat && !*beat;
-    if (!stuck) {
-      beat = std::make_shared<std::atomic<bool>>(false);
-      input.tell([b = beat] { *b = true; });
-    } else if ((mesh ? mesh->laneRtt() : one->laneRtt()) >= 0) return ours -= 1;
+    if ((mesh ? mesh->laneRtt() : one->laneRtt()) >= 0) return ours -= 1;
     return line(id).heard;
   }
-  std::shared_ptr<std::atomic<bool>> beat; // set by the main thread as soon as it can
   double ours = 0; // another number every time, and none a clock has
 
   // How it is now, once for everything that changed in one go.

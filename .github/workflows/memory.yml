@@ -22,7 +22,7 @@ jobs:
       - shell: cmd
         run: |
           cd windows-helper
-          set CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.40319\csc.exe
+          set CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe
           %CSC% /nologo /optimize+ /out:bin\JsonTest.exe /r:System.Web.Extensions.dll test\JsonTest.cs src\Json.cs || exit /b 1
           bin\JsonTest.exe || exit /b 1
           %CSC% /nologo /out:bin\CursorGuardTest.exe test\CursorGuardTest.cs src\CursorImages.cs || exit /b 1

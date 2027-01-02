@@ -24,6 +24,15 @@ const execFile = (file, args, o, done) => {
   return T.ask('run', { command: [file, ...args], ms: o.timeout }).then((a) => done(a.code ? errOf(a) : null, a.out, a.err));
 };
 const back = T.stand({ fs: pretended, electron: { app }, child_process: { execFile, spawnSync: () => ({ status: 1 }) } });
+// firewalld: no password prompt by itself, and "it didn't say" isn't "it blocks" (#1054).
+const ASK = "{ const may = T_asked ? { ok: true } : await run('sh', ['-c', 'exec pkcheck --action-id org.fedoraproject.FirewallD1.config.info --process $PPID']); if (!may.ok) return { ok: T_opened || null, tool: 'firewalld', message: T_opened ? 'firewalld lets TwinDesk in' : '' }; }";
+global.T_asked = global.T_opened = false;
+const SLOW = [['--get-active-zones'], ['--get-default-zone']].map(([a]) => [`run('firewall-cmd', ['${a}'])`, `run('firewall-cmd', ['${a}'], T_asked ? 120000 : 8000)`]);
+require('./mended.js')('linux/system.js', ["run('firewall-cmd', ['--state'])", "run('systemctl', ['is-active', 'firewalld'])"], ["if (fwd.out === 'running') {", "if (fwd.out === 'active') {" + ASK],
+  ["message: ok ? 'firewalld lets TwinDesk in' : 'firewalld blocks TwinDesk.'", "message: ok ? 'firewalld lets TwinDesk in' : ok === false ? 'firewalld blocks TwinDesk.' : ''"], ...SLOW,
+  ["'/tcp']);", "'/tcp'], T_asked ? 120000 : 8000); if (tcp.out !== 'yes') return tcp.out === 'no' ? false : null;"], ["'/udp']);", "'/udp'], T_asked ? 120000 : 8000);"],
+  ["return tcp.out === 'yes' && udp.out === 'yes';", "return udp.out === 'yes' ? true : udp.out === 'no' ? false : null;"], ["'--list-ports']);\n    if (!r.ok) return false;", "'--list-ports'], T_asked ? 120000 : 8000);\n    if (!r.ok) return null;"],
+  ["page\n  const r = await run('pkexec', ['sh', '-c', script], 120000);\n  if (r.ok) return true;", "page\n  const r = await run('pkexec', ['sh', '-c', script], 120000);\n  if (r.ok) { if (tool !== 'ufw') T_opened = true; return true; }"]);
 const system = require(ROOT + '/linux/system.js'), Ports = require(ROOT + '/shared/ports.js'), firewall = require(ROOT + '/windows/firewall.js'), ps = require(ROOT + '/windows/ps.js');
 back();
 const { reason } = require(ROOT + '/windows/fetchfile.js');
@@ -73,6 +82,7 @@ const DO = {
   },
   firewall(v) {
     T.fresh();
+    T_opened = false;
     store = v.kept;
     Ports.use({ tcpPort: v.tcp, udpPort: v.udp });
     fs.rmSync(root + '/etc/NIXOS', { force: true });
@@ -80,7 +90,7 @@ const DO = {
     process.execPath = v.exe;
     main = mains[v.win ? 'win' : 'linux'](system, firewall, { read: (_, d) => store || d, write: (_, x) => { say('keep', x); store = x; } }, (fw) => say('changed', fw));
   },
-  check() { main.check(); }, fix() { main.fix(); },
+  check(asked) { T_asked = asked; main.check(); }, fix() { T_asked = false; main.fix(); },
   answer(k, why, v) { if (w.asked.has(k)) T.answer(k, why, v); else say('never asked', k); },
   kinds: (s) => system.inputKinds(s),
   access() {
@@ -113,12 +123,11 @@ async function wall() {
   const win = yes(), exe = pick(['C:\\Program Files\\TwinDesk\\TwinDesk.exe', 'C:\\t\\']);
   await ask('firewall', { win, exe, scripts: SCRIPTS, kept: pick([{}, { fixed: true }, { fixed: true, ports: '50000/47801' }, { fixed: false }]), tcp: pick([47800, 47800, 50000]), udp: pick([47801, 47801, 50001]), nixos: yes(0.08) });
   for (let n = int(1, 3); n--;) {
-    await ask(n && yes() ? 'check' : pick(['check', 'fix']));
+    await (n && yes() || yes() ? ask('check', yes()) : ask('fix'));
     for (let k = 0; k < 14 && w.asked.size; k++) {
       const [id, a] = [...w.asked][0], c = a.args.command.join(' ');
       if (a.what === 'ps') await ask('answer', id, yes(0.2) ? pick(ERR.filter(Boolean)).split('\n')[0] : '', c.includes('elevate') ? '' : pick([JSON.stringify(payload()), JSON.stringify(payload()), '']));
-      else await ask('answer', id, '', { code: c.startsWith('pkexec') ? pick([0, 0, 0, 126, 1]) : pick([0, 0, 0, 0, 3, -1]), err: pick(ERR), out: c.includes('is-active') ? pick(['active', 'inactive', 'inactive']) : c.includes('--state') ? pick(['running', 'running', 'not running'])
-        : c.includes('active-zones') ? pick(ZONES) : c.includes('default-zone') ? pick(['public', '']) : c.includes('query') ? pick(['yes', 'yes', 'no']) : c.includes('list-ports') ? pick(PORTS) : '' });
+      else await ask('answer', id, '', { code: c.startsWith('pkexec') ? pick([0, 0, 0, 126, 1]) : pick([0, 0, 0, 0, 3, -1]), err: pick(ERR), out: c.includes('firewalld') ? pick(['active', 'active', 'inactive']) : c.includes('is-active') ? pick(['active', 'inactive', 'inactive']) : c.includes('active-zones') ? pick(ZONES) : c.includes('default-zone') ? pick(['public', '']) : c.includes('query') ? pick(['yes', 'yes', 'no', '']) : c.includes('list-ports') ? pick(PORTS) : '' });
     }
   }
 }

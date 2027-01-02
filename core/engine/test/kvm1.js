@@ -14,6 +14,11 @@ let last = '', busy = ''; // who it was; … while a new one comes
 b.stub('shared/quiet.js', { hold: (who, on) => say('busy', busy, on) });
 const { destination } = require('../../../linux/kde/moves.js'); // KDE's own moving
 const KVM = { linux: require('../../../linux/kvm.js'), windows: require('../../../windows/kvm.js'), mac: require('../../../mac/kvm.js').Kvm };
+// Flick needs no Send files of its own (TwinDesk 3's did on Linux and Windows): the JavaScript is asked as if that were on.
+for (const K of [KVM.linux, KVM.windows]) {
+  const was = K.prototype._flicks;
+  K.prototype._flicks = function (id) { return was.call(Object.create(this, { settings: { value: { ...this.settings, files: { ...this.settings.files, dropToMac: true } } } }), id); };
+}
 
 const settingsOf = (os) => {
   const s = b.settingsOf(), k = s.kvm;
