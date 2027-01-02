@@ -102,9 +102,8 @@ const some = () => Array.from({ length: rnd(4) }, (_, k) => ({ id: pick(['', 'ma
       else { const peers = some(); st.peers = peers; sh.devices(peers); st.sync(peers); await note({ op: 'devices', peers }); }
     }
   }
-  // A stale shortcut that can't be removed: the sync is not remembered, so the next push retries it (ours only;
-  // today's throws out of rmSync the same way). A folder with that name can't be unlinked; it's cleared by hand
-  // between the two pushes.
+  // A stale shortcut that can't be removed: the next push retries it (ours only). Replace the folder
+  // with a file of the same name between pushes so the retry can unlink it.
   {
     const sendTo = at('stale/Microsoft/Windows/SendTo');
     fs.mkdirSync(path.join(sendTo, 'Old (TwinDesk).lnk'), { recursive: true });
@@ -114,8 +113,9 @@ const some = () => Array.from({ length: rnd(4) }, (_, k) => ({ id: pick(['', 'ma
     step({ op: 'windows', items, classic: false, args: [], package: { ok: true }, exe, sendTo, temp: os.tmpdir(), root: path.join(top, 'windows', '..'), msix: '', mark: at('stale/mark'), captureLog: true }, { custom: () => {} });
     step({ op: 'devices', peers: [{ id: 'mac-1', name: 'Mac' }] }, { custom: (got) => {
       assert.ok(got.did.some((x) => x.log && /Old \(TwinDesk\)\.lnk/.test(x.log)), 'the failed removal is logged: ' + JSON.stringify(got.did));
-      assert.ok(got.did.some((x) => x.link), 'the new shortcuts are still made while the stale one stays');
+      assert.deepStrictEqual(fs.readdirSync(sendTo).sort(), ['Mac (TwinDesk).lnk', 'Old (TwinDesk).lnk', 'Share by QR code (TwinDesk).lnk']);
       fs.rmSync(path.join(sendTo, 'Old (TwinDesk).lnk'), { recursive: true, force: true });
+      fs.writeFileSync(path.join(sendTo, 'Old (TwinDesk).lnk'), 'x --send-files');
     } });
     step({ op: 'devices', peers: [{ id: 'mac-1', name: 'Mac' }] }, { custom: () => {
       assert.deepStrictEqual(fs.readdirSync(sendTo).sort(), ['Mac (TwinDesk).lnk', 'Share by QR code (TwinDesk).lnk']);
