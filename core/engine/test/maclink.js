@@ -4,6 +4,7 @@
 'use strict';
 
 const cp = require('child_process');
+const assert = require('assert');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -84,8 +85,12 @@ const SCENES = {
   async silence(s) {
     const h = await s.host('a');
     s.begin([s.of(h)]); s.op('start');
-    await h.got(await h.sock(), 'hello'); await h.welcome(); await s.event('welcome'); // no welcome the first time
+    await h.got(await h.sock(), 'hello'); // no welcome the first time
+    await h.welcome();
+    if (s.kind === 'cpp') assert.deepStrictEqual(s.closeLogs(), []);
+    await s.event('welcome');
     await sleep(1500); h.deaf = true; await s.event('closed', 11000); h.deaf = false; s.op('stop'); await sleep(100);
+    await s.timeoutLog();
   },
   async noAnswer(s) { const h = await s.host('a'); s.begin(); await s.dial(h); await s.phase('failed', 17000); },
   async quiet(s) {

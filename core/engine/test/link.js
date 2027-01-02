@@ -89,6 +89,14 @@ class Scene {
   }
   note(x) { this.log.push(x); for (const w of this.wakes.splice(0)) w(); }
   told() { return `${JSON.stringify(this.log.slice(-6))} ${this.err.slice(-2500)}`; }
+  closeLogs() { return this.err.split(/\r?\n/).filter((line) => line.startsWith('[link] ')); }
+  async timeoutLog() {
+    if (this.kind !== 'cpp') return;
+    for (const end = Date.now() + 1000; !this.closeLogs().length && Date.now() < end;) await sleep(20);
+    const lines = this.closeLogs();
+    assert.strictEqual(lines.length, 1, this.err);
+    assert.match(lines[0], /closed \(local timeout\) after \d+ ms, last received \d+ ms ago$/);
+  }
   op(op, more) { if (op === 'pair') this.at = this.log.length; this.p.stdin.write(`${JSON.stringify({ op, ...more })}\n`); }
   async until(what, fn, ms = 12000) { // something new in what the link said
     this.at = this.at || 0;
@@ -285,10 +293,12 @@ const SCENES = {
     const h = await s.host();
     s.begin(s.stored(h)); s.op('start');
     const ws = await h.sock(); await h.got(ws, 'hello'); await s.state('reconnecting', 6000); // no welcome
+    if (s.kind === 'cpp') assert.deepStrictEqual(s.closeLogs(), []);
     const w = await h.welcome(); await s.event('welcome'); await sleep(1500);
     say(w, { t: 'ping', ts: 5 }); await h.got(w, 'pong');
     h.deaf = true; await s.event('closed', 11000); h.deaf = false;
     s.op('destroy'); await sleep(50);
+    await s.timeoutLog();
   },
   async noAnswer(s) { // pairing with something that never goes on
     const h = await s.host();

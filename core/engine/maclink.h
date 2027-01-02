@@ -15,6 +15,7 @@ public:
     std::function<Json(const std::string &id)> resolve; // where discovery sees it: {address, port} or null
     std::function<bool()> canConnect, tailnet; // canConnect: false while this Mac hosts a session
     std::function<void(Json &)> hello; // more for hello: fx2, il, …
+    WebSocket::Log log;
   };
   struct Events {
     std::function<void()> change, rtt;

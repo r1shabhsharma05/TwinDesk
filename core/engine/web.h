@@ -81,6 +81,10 @@ public:
   void ping();
   void close(int code = 1005, std::string_view reason = {});
   void terminate(); // now, without a goodbye
+  void closeFor(const std::string &why);
+  void timeout(bool quiet, int64_t rx = 0);
+  using Log = std::function<void(const std::string &)>;
+  void logClose(const Log &log, const char *tag, const std::string &name, bool ble = false) const;
   size_t buffered() const { return out_.size() - sent_; }
 
   std::string address, localAddress, error; // error: what the system said went wrong
@@ -122,6 +126,8 @@ private:
   bool closeSent_ = false, closeSeen_ = false;
   int closeCode_ = 1006;
   std::string closeReason_, head_, out_, key_;
+  int64_t openedAt_ = 0, lastRx_ = 0, endedAt_ = 0;
+  std::string localClose_;
   size_t sent_ = 0;
   int timer_ = 0;
   Frames frames_;

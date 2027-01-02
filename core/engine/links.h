@@ -27,6 +27,7 @@ public:
     std::function<Json(const std::string &id)> resolve; // where discovery sees it, or null
     std::function<bool()> tailnet;
     std::function<void(const std::string &id, Json &, bool ble)> hello; // more for the hello to that one
+    WebSocket::Log log;
   };
   struct Events {
     std::function<void(const LinkPtr &)> add, change, closed;

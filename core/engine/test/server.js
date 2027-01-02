@@ -41,7 +41,7 @@ class Host {
   constructor(kind, name, sys) {
     const dir = path.join(base, `${name.replace(/\W/g, '_')}-${kind}`);
     fs.cpSync(ident, dir, { recursive: true });
-    this.dir = dir; this.log = []; this.wakes = []; this.err = ''; this.gone = null;
+    this.dir = dir; this.kind = kind; this.log = []; this.wakes = []; this.err = ''; this.gone = null;
     const args = kind === 'js' ? [process.execPath, [path.join(__dirname, Host.js), dir, sys, '0']] : [program, [dir, sys, '0']];
     this.p = cp.spawn(...args, { stdio: 'pipe' });
     this.p.stdin.on('error', () => {});
@@ -121,7 +121,45 @@ function links() { // [name, folder]
 }
 const until = async (what, fn, ms = 9000) => { for (const end = Date.now() + ms; Date.now() < end;) { const v = fn(); if (v) return v; await sleep(20); } throw new Error(`never: ${what}`); };
 
+function closeLogs(close, detail, opt, release = false) {
+  return async (host, say) => {
+    const c = await pair(host);
+    c.ws.terminate(); await host.on('closed');
+    const start = Date.now(), d = await again(host, c.token, {}, opt);
+    if (close) close(d.ws);
+    let requested;
+    if (release) {
+      d.ws.pause(); // don't answer the close frame: the host has to terminate us
+      requested = Date.now();
+      host.op('release');
+      say(await host.on('closed'));
+      d.ws.resume();
+    }
+    await d.closed;
+    if (!release) say(await host.on('closed'));
+    if (host.kind === 'cpp') {
+      await until('close log line', () => host.err.includes('session socket on'));
+      const lines = host.err.trim().split('\n').filter((line) => !release || line.includes('session socket on'));
+      assert.strictEqual(lines.length, 1, host.err);
+      const times = /^\[server\] Me: session socket on 127\.0\.0\.1 closed \(.+\) after (\d+) ms, last received (\d+) ms ago$/.exec(lines[0]);
+      assert(times && +times[1] >= +times[2] && (close || release || +times[2] > 7500), lines[0]);
+      assert(lines[0].includes(detail), lines[0]);
+      if (release) assert(Date.now() - requested > 750 && +times[1] < requested - start + 500, lines[0]);
+    }
+    return [d];
+  };
+}
+const CLOSE_LOGS = {
+  'close log: peer reason': closeLogs((ws) => ws.close(1000, 'finished'), '(1000 finished, peer)'),
+  'close log: no code': closeLogs((ws) => ws.close(), '(1005, peer; no code)'),
+  'close log: no close frame': closeLogs((ws) => ws.terminate(), '(1006, no close frame'),
+  'close log: timeout': closeLogs(null, '(local timeout)', { pong: false }),
+  'close log: hostile reason': closeLogs((ws) => ws.close(1000, `left\nnow\u001b${'x'.repeat(109)}tail`), `(1000 left now${'x'.repeat(56)}…, peer)`),
+};
+
 const TESTS = {
+  ...CLOSE_LOGS,
+  'close log: local release': closeLogs(null, '(local released)', {}, true),
   async 'pairing, a session, messages both ways, goodbye'(host, say) {
     const c = await pair(host);
     say(await hello(host, c));
@@ -340,6 +378,6 @@ async function all(list, tests = TESTS) {
   log(bad ? `${bad} failed` : 'all the same');
   process.exit(bad ? 1 : 0);
 }
-module.exports = { plain, Host, Raw, CLIENT, pair, hello, again, until, sleep, all, only, TESTS };
+module.exports = { plain, Host, Raw, CLIENT, pair, hello, again, until, sleep, all, only, TESTS, CLOSE_LOGS };
 
 if (require.main === module) all(Object.keys(TESTS).filter((n) => !only || n.includes(only)).flatMap((n) => (n.startsWith('link.js') ? ['linux'] : n === 'asleep' ? ['linux', 'mac'] : ['linux', 'win', 'mac']).map((sys) => [n, sys])));

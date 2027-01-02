@@ -55,6 +55,7 @@ public:
     std::function<Json(const MeshSessionPtr &, const Json &)> offer;
     std::function<MeshSockPtr(const MeshSockPtr &, const MeshSockPtr &, const Json &)> route; // mouse and keyboard over Bluetooth
     std::function<std::string(int)> randomHex;
+    WebSocket::Log log;
     std::function<bool(const HttpServer::AskedPtr &)> request; // what isn't a WebSocket: files (filesmesh.h); false: 404
     std::function<void()> secure; // someone's TLS is up: a hello may be about to come
     Net *net = nullptr; // the thread those connections are on

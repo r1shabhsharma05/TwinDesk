@@ -19,6 +19,7 @@ const raw = async (host, m, opt) => { const c = new Raw(host, opt); await c.open
 const freePort = () => new Promise((ok) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
 
 const TESTS = {
+  ...S.CLOSE_LOGS,
   async 'four at once: the primary one, one by one goodbye'(host, say) {
     const a = await enter(host, A, { mesh: 1 }), b = await enter(host, B); say(await status(host));
     const p = await enter(host, P), i = await enter(host, I); say(await status(host));

@@ -135,7 +135,10 @@ void MacLink::dial(Mode mode, const std::string &address, int port, bool seen) {
     if (!s) return;
     if (s == ws_ && !s->ws->error.empty()) lastError_ = s->ws->error;
     socks_.erase(s);
-    if (s == ws_) onClose();
+    if (s == ws_) {
+      if (authed_) s->ws->logClose(o_.log, "[link] ", (*host_)["name"].s());
+      onClose();
+    }
   };
 }
 
@@ -261,9 +264,8 @@ void MacLink::beat() {
   const auto s = ws_;
   if (!s || !s->open()) return;
   const int64_t now = loop_.now();
-  const auto gone = [&] { lastError_ = "Stopped answering", s->ws->terminate(); };
   const auto q = quiet_.tick(s->quiet, now, s->lastRx, [&](const Json &m) { raw(m); });
-  if (q.quiet ? q.dead : now - q.rx > kTimeout) return gone();
+  if (q.quiet ? q.dead : now - q.rx > kTimeout) return lastError_ = "Stopped answering", s->ws->timeout(q.quiet);
   if (!q.quiet || q.ping) raw(Json{{"t", "ping"}, {"ts", now}});
 }
 
@@ -352,10 +354,12 @@ void MacLink::closeSocket() {
   const auto s = std::move(ws_);
   ws_ = nullptr;
   cancel(ping_), cancel(helloTimer_);
+  const Host host = authed_ ? host_ : nullptr;
   dropSession();
   if (!s) return;
   if (s->open()) s->ws->close();
   else s->ws->terminate();
+  if (host) s->ws->logClose(o_.log, "[link] ", (*host)["name"].s());
 }
 void MacLink::raw(const Json &m) {
   if (ws_ && ws_->open()) ws_->ws->send(m.text());
