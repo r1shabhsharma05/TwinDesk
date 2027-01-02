@@ -64,3 +64,23 @@ fn it_comes_back() {
         }
     });
 }
+
+// 2.4 GHz that stands still for a moment several times a second, and loses nothing: what's late then is on its way. It used
+// to be given up on, five times a second, each time for a key frame that was later still.
+#[test]
+fn late_is_not_lost() {
+    use sim::Net;
+    for (mbps, every, ms) in [(8e7 as u32, 200.0, 25.0), (6e7 as u32, 110.0, 25.0), (4e7 as u32, 110.0, 25.0), (4e7 as u32, 250.0, 30.0)] {
+        let cap: fn(f64) -> f64 = match mbps {
+            80_000_000 => |_| 8e7,
+            60_000_000 => |_| 6e7,
+            _ => |_| 4e7,
+        };
+        for seed in 1..=3 {
+            let net = Net { name: "2.4 GHz, short stops", cap, rtt: 7.0, jitter: 3.0, loss: 0.0, burst: 1.0, buffer: 300.0, pause: (every, ms), encode: 8.0, trips: 0.0, card: true };
+            let r = sim::run_as(&net, Config { fps: 60.0, start: 3e7, min: 1e6, max: 3e7 }, 30.0, seed, true);
+            println!("{mbps} {ms} ms each {every}, {seed}: {r:?}");
+            assert!(r.restarts <= 2 && r.gap < 90.0 && r.fps > 50.0, "{mbps} {ms} ms each {every}, {seed}: {r:?}");
+        }
+    }
+}

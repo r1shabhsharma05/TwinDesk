@@ -9,8 +9,8 @@ use std::collections::{BTreeMap, VecDeque};
 const KEEP: usize = 16; // frames the decoder may still draw on top of
 const FRAMES: u32 = 400; // frames ahead of the shown one that are kept
 const REORDER: u64 = 1_500; // µs a packet may be overtaken by
-const SILENT: u64 = 5_000; // µs without any packet, after which the first ones are given …
-const BACK: u64 = 4_000; // … so long for what was asked for to be among them
+const SILENT: u64 = 5_000; // µs without any packet: the line stood still, and what was asked for meanwhile begins its trip after it
+const MOST: u64 = 150_000; // µs to wait for a picture whose packets still come
 const OUT: u64 = 30_000; // µs more to wait for it when nothing comes at all
 const REPORT: u64 = 5_000; // µs between reports, at most this often without a reason
 
@@ -211,7 +211,7 @@ impl Receiver {
         // Where nothing at all came since, the other side or the line stood still, and what was asked for is on its way with the
         // rest: giving up on it costs more than it does.
         let (came, back) = (self.came, self.back);
-        let given_up = |at: u64| now > at + again && if came > at { now > back + BACK } else { now > at + again + OUT };
+        let given_up = |at: u64| if came > at { now > at.max(back) + again } else { now > at + again + OUT };
         // From the newest frame that can be drawn once whole: older ones aren't needed any more.
         let from = self.parts.iter().rev().find(|(_, p)| self.drawable(p.v.refs)).map(|(&id, _)| id);
         let mut late = false;
@@ -237,7 +237,9 @@ impl Receiver {
             // Every packet of it that comes by itself is past.
             let ended = (newest > f && now > p.last + REORDER) || now > p.last + (3 * gap).max(quiet);
             if let Some(at) = p.asked {
-                if given_up(at) {
+                // One that still comes in is only slow: a key frame in its place is larger, and slower yet.
+                let comes = now < p.last + quiet && now < p.first + MOST;
+                if given_up(at) && !comes {
                     late = true;
                     p.asked = Some(now); // and ask for the rest once more, meanwhile
                     p.blocks.iter_mut().for_each(|b| b.asked.iter_mut().for_each(|a| *a = 0));
