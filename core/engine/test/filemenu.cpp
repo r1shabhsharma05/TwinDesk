@@ -59,7 +59,12 @@ int main() {
         h.link = [&](const Json &l, std::function<void(const Json &)> done) {
           const std::string &p = l["path"].s();
           // A folder with a shortcut's name reads as one of ours that can't be unlinked (filemenu.js).
-          if (l["how"].is("read")) return done(Json{{"args", std::filesystem::is_directory(p) ? "x --send-files" : places::read(p)}});
+          // "Gone" is deleted by something else after the read, before the removal.
+          if (l["how"].is("read")) {
+            const std::string args = std::filesystem::is_directory(p) ? "x --send-files" : places::read(p);
+            if (places::base(p) == "Gone (TwinDesk).lnk") places::remove(p);
+            return done(Json{{"args", args}});
+          }
           did.push(Json{{"link", places::base(p)}, {"how", l["how"]}, {"o", l["o"]}});
           places::write(p, l["o"]["args"].s()), done(true);
         };

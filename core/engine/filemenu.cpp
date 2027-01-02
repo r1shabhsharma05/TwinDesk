@@ -543,14 +543,16 @@ void Windows::links(const Peers &in) {
   const auto done = [this, live, key](bool ok) {
     if (live.expired()) return;
     linking_ = false;
-    if (ok) key_ = key, linked_ = true; // one that failed is tried again with the next push
+    linked_ = ok; // one that failed is tried again with the next push, even back to the same key
+    if (ok) key_ = key;
     if (waits_ && sendTo_) links(*sendTo_);
   };
-  // One after the other: the old ones that are ours, then ours now.
-  const auto make = std::make_shared<std::function<void(size_t)>>();
-  *make = [this, live, l, done, w = std::weak_ptr<std::function<void(size_t)>>(make)](size_t k) {
+  // One after the other: the old ones that are ours, then ours now. A removal that failed doesn't stop the new
+  // ones being made; it only keeps the sync from being remembered, so the next push retries it.
+  const auto make = std::make_shared<std::function<void(size_t, bool)>>();
+  *make = [this, live, l, done, w = std::weak_ptr<std::function<void(size_t, bool)>>(make)](size_t k, bool failed) {
     if (live.expired()) return;
-    if (k == l.size()) return done(true);
+    if (k == l.size()) return done(!failed);
     const Peer &p = l[k];
     std::string args;
     const auto add = [&](const std::string &a) { args += (args.empty() ? "" : " ") + a; };
@@ -560,25 +562,26 @@ void Windows::links(const Peers &in) {
     const std::string file = places::join(h_.sendTo, p.name + kSuffix);
     const bool qr = p.id == kQr && k + 1 == l.size();
     h_.link(Json{{"how", places::taken(file) ? "replace" : "create"}, {"path", file}, {"o", Json{{"target", h_.exe}, {"args", args}, {"description", qr ? std::string("Share with a device without TwinDesk, by QR code") : "Send to " + p.name + " with TwinDesk"}, {"icon", h_.icon}, {"iconIndex", 0}}}},
-      [this, live, k, done, make = w.lock()](const Json &ok) {
+      [this, live, k, failed, done, make = w.lock()](const Json &ok) {
         if (live.expired()) return;
         if (!ok.yes()) return h_.log("Windows refused the Send to shortcut"), done(false);
-        (*make)(k + 1);
+        (*make)(k + 1, failed);
       });
   };
-  const auto look = std::make_shared<std::function<void(size_t)>>();
-  *look = [this, live, old, make, done, w = std::weak_ptr<std::function<void(size_t)>>(look)](size_t k) {
+  const auto look = std::make_shared<std::function<void(size_t, bool)>>();
+  *look = [this, live, old, make, w = std::weak_ptr<std::function<void(size_t, bool)>>(look)](size_t k, bool failed) {
     if (live.expired()) return;
-    if (k == old.size()) return (*make)(0);
-    h_.link(Json{{"how", "read"}, {"path", old[k]}}, [this, live, f = old[k], k, done, look = w.lock()](const Json &m) {
+    if (k == old.size()) return (*make)(0, failed);
+    h_.link(Json{{"how", "read"}, {"path", old[k]}}, [this, live, f = old[k], k, failed, look = w.lock()](const Json &m) mutable {
       if (live.expired()) return;
-      // One that couldn't be taken away is not remembered as done: the next push tries again.
       if (m["args"].s().find(kSend) != std::string::npos)
-        if (const std::string e = places::remove(f); !e.empty()) return h_.log("Windows could not remove the old Send to shortcut " + places::base(f) + ": " + e), done(false);
-      (*look)(k + 1);
+        // Already gone is what we wanted (the old js removed with force); anything else is logged and retried.
+        if (const std::string e = places::remove(f); !e.empty() && e.rfind("ENOENT:", 0) != 0)
+          h_.log("Windows could not remove the old Send to shortcut " + places::base(f) + ": " + e), failed = true;
+      (*look)(k + 1, failed);
     });
   };
-  (*look)(0);
+  (*look)(0, false);
 }
 
 } // namespace td::filemenu
