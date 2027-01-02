@@ -14,8 +14,8 @@ on:
 permissions:
   contents: write
 env:
-  VERSION: 4.0.3
-  TWINDESK_VERSION: 4.0.3
+  VERSION: 4.0.4
+  TWINDESK_VERSION: 4.0.4
   OLD: v3.6.5
 jobs:
   linux:

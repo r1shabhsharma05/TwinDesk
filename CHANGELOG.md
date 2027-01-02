@@ -9,6 +9,18 @@ switches on only when both sides have it ([how that's decided](docs/capabilities
 Numbers like (#143) are [issues and pull requests](https://github.com/InukaAsith/TwinDesk/issues).
 Everyone who sent code, reported a problem or tested is thanked under their version.
 
+## 4.0.4
+
+- **Mouse and keyboard:** the pointer no longer goes home by itself after two seconds without moving (#1058).
+- **Linux:** the firewall check asks for no password by itself any more, and a prompt that *Check again* or *Fix* brings up stays until it's answered. Where firewalld doesn't say, TwinDesk no longer claims that it blocks (#1054).
+- **Mirroring:** with *Hide the on-screen keyboard* on, Windows, Mac and Linux all type into the phone without its keyboard coming up. Of the Ctrl shortcuts, copy, cut, paste and select all work then (#1059 by [@bercedev](https://github.com/bercedev)).
+- **Windows, Linux:** Flick: files thrown at the edge of a device the mouse isn't shared with go there without *Send files* on as well.
+- **Windows, Mac, Linux:** *Drag files between computers* is off while the cursor isn't shared, and the Flick page shows how a throw goes.
+- **Windows, Mac, Linux:** *Send files* and *Accept files* are on in a new install. An installed TwinDesk keeps what you chose.
+- **iPhone:** a computer's screen comes through TdStream; the iPhone builds until now had only WebRTC.
+- **iPhone:** the bar over a computer's screen is Android's now, with the computer's sound on and off.
+- **iPhone, Android:** the Terminal has its icon.
+
 ## 4.0.3
 
 - **Windows:** TwinDesk 4 updates itself again: the installer no longer ends together with the TwinDesk that started it. 4.0.0, 4.0.1 and 4.0.2 can update to this one by themselves.
