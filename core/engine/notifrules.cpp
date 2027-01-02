@@ -35,16 +35,27 @@ bool picture(const Json &v, size_t most, bool any) { // a data: URL of one; any:
 // ---- a one-time code ----
 
 // The expressions are otp.js's, as they are there; what each is for is told there.
-#define TD_CODE_WORDS R"((?:\b(?:code|otp|one[- ]time|passcode|pass code|verification|verify|security|login|log-in|sign[- ]in|2fa|two[- ]factor|pin|token|authenticat\w*|confirm\w*)\b|кода?|код\b|コード|验证码|驗證碼|校验码|校驗碼|动态码|動態碼|动态密码|動態密碼|动态口令|一次性密码|一次性密碼|确认码|確認碼|登录码|登入碼|인증번호|認証|인증|รหัส|कोड|رمز|කේතය))"
+#define TD_CODE_WORDS R"((?:\b(?:code|otp|one[- ]time|passcode|pass code|verification|verify|security|login|log-in|sign[- ]in|2fa|two[- ]factor|pin|token|authenticat\w*|confirm\w*)\b|кода?|код\b|コード|验证码|驗證碼|校验码|校驗碼|动态码|動態碼|动态密码|動態密碼|动态口令|一次性密码|一次性密碼|确认码|確認碼|登录码|登入碼|인증번호|認証|인증|รหัส|कोड|رمز|කේතය)" \
+  R"(|c[oó]digo de (?:verifica|seguridad|seguran[cç]a|acceso|acesso|autentica|ac?tiva[cç]|inicio de sesi))" \
+  R"(|(?:c[oó]digo|clave|contrase[ñn]a|senha) de (?:(?:un solo|[uú]nico) uso|uso [uú]nico))" \
+  R"(|(?:codice|password) (?:di (?:verifica|sicurezza|conferma|accesso|autenticazione|attivazione)|monouso))" \
+  R"(|(?:best(?:ä|ae?)tigungs|verifizierungs|verifikations|authentifizierungs|sicherheits|aktivierungs|anmelde|zugangs|einmal)code|einmal(?:passwort|kennwort))" \
+  R"(|kod(?:u|em)? (?:weryfikac|potwierdz|autoryzac|uwierzytelni|jednorazow|bezpiecze[ńn]stwa|zabezpiecz|aktywac|logowania|dost[ęe]pu))" \
+  R"(|has[łl]o jednorazow|jednorazow[ey] (?:kod|has[łl]o))" \
+  R"(|(?:do[ğg]rulama|onay|g[üu]venl[iİ]k|g[iİ]r[iİ][şs]|akt[iİ]vasyon|tek kullan[ıi]ml[ıi]k) (?:kod|[şs][iİ]fre))" \
+  R"(|קוד ה?(?:אימות|אבטחה|כניסה|גישה|זיהוי|הזדהות)|(?:קוד|סיסמ[הא]) ה?חד[ -]פעמי)" \
+  R"(|(?:ਤਸਦੀਕ|ਸੁਰੱਖਿਆ) ਕੋਡ))"
 #define TD_CODE_OTHER R"((?:zip|postal|area|country|promo|promotion(?:al)?|discount|coupon|voucher|gift|referral|invite|bar|qr|dress|source|error|status|fault|tracking|sort|swift|bic|ifsc|hs|colou?r|product|item|tax))"
 std::string code(const std::string &text) {
   if (text.empty()) return "";
   static const Regex words(TD_CODE_WORDS, "i"), number(R"((?:^|[^\w.,:/+-]|[^\d\s]:)(?:G-)?(\d{3,4}[ -]\d{2,4}|\d{4,8})(?![\w%/]|[.,]\d|:\d))"),
     otherCode(R"(\b)" TD_CODE_OTHER R"([ -]codes?\b)", "i"), otherEnd(R"(\b)" TD_CODE_OTHER R"([ -]codes?\s*(?:is|was|:|#|no\.?)?\s*$)", "i"),
     joined(R"((\b(?:code|otp|passcode|pass code|verification|verify|security|login|log-in|sign[- ]in|2fa|two[- ]factor|pin|token|authenticat\w*|confirm\w*)|कोड|رمز|รหัส|කේතය)(\s*)[-–—](?=\d))", "i"),
-    money(R"((?:[$€£¥₹₩₦₱]|\b(?:rs|inr|usd|eur|gbp|lkr|aud|cad)\.?)\s*$)", "i"),
+    money(R"((?:[$€£¥₹₩₦₱₺₪]|\b(?:rs|inr|usd|eur|gbp|lkr|aud|cad)\.?)\s*$)", "i"),
     numberOf(R"((?:\b(?:ending(?: in)?|ends in|account|acct|a\/c|card|order|invoice|package|parcel|tracking|ref(?:erence)?|room|flight|seat)\s*(?:no\.?|number|#)?\s*[:#]?\s*|#\s*|\+\d{1,3}[ -]?)$)", "i"),
-    after(R"(^["')\]]*[ \t]+(?:(?:is|was)\s+(?:(?:your|the|a)\s+)?(?:[\p{L}]+\s+){0,2})?)" TD_CODE_WORDS R"((?![^\d.,;!?\n]{0,24}\d{3}))", "iu"),
+    numberOfMore(R"((?:\b(?:pedido|encomenda|ordine|fa[ct]?tura|faktur[aąęy]?)|bestell(?:ung)?|auftrags?|rechnungs?|zam[óo]wieni[ae]|s[iİ]par[iİ][şs](?:[iİ]n[iİ]z)?|הזמנה|חשבונית|(?:(?:terminad|acabad)[ao] e[nm]|termina (?:en|em|con|in)|cart[ãa]o[^\d]{0,16} final|end(?:et|end) auf|endung|ko[ńn]cz[^\s]+ si[ęe] na|(?:\b(?:tarjeta|cuenta|cart[ãa]o|conta|carta|conto|kart(?:[aąęyıi]|[ıi]n[ıi]z)?)|karten?|konto|konta|rachunku|hesa(?:p|b[ıi]n[ıi]z)|כרטיס|חשבון)(?: visa| mastercard| d[ei] (?:cr[ée]dito|d[ée]bito)| אשראי)?)(?![:\n]))(?: n[uúù]m[^\s]*| n[^\s]{0,2}| מספר|-?nummer|-?nr\.?)?\s*:?\s*\**$)", "i"),
+    notBefore(R"(^(?!\n)\s?(?:(?:[$€£¥₹₩₦₱₺₪]|(?:eur|euros?|usd|gbp|inr|lkr|aud|cad|chf|reais|z[łl]|pln|tl|lira|ש["״]ח)(?!\p{L}))(?!\s?\d)|ile biten|numaral[ıi]|no['’]?lu))", "iu"),
+    after(R"(^["')\]]*[ \t]+((?:is|was|es|[eéè]|ist|jest|to tw[óo]j|הוא|como|come|als|jako)\s+(?:(?:your|the|a)\s+)?(?:[\p{L}]+\s+){0,2})?)" TD_CODE_WORDS R"((?![^\d.,;!?\n]{0,24}\d{3}))", "iu"),
     year(R"(^(19|20)\d\d$)"), two(R"(\d[ -]\d)"), on(R"(^[ -/]\d{2,})"), before(R"(\d[ -]$)");
   const std::u16string raw = js::utf16(text);
   std::u16string t = raw;
@@ -69,8 +80,12 @@ std::string code(const std::string &text) {
     std::u16string_view lead = r.substr(from, start - from);
     if (lead.size() > 1 && lead.substr(lead.size() - 2) == u"G-") lead.remove_suffix(2);
     if (otherEnd.test(lead) || money.test(lead) || numberOf.test(lead)) continue;
+    Regex::Match said;
+    const bool follows = after.find(v.substr(end, 48), said);
+    if (!(follows && said.groups[0].first != Regex::Match::kNone) && numberOfMore.test(lead)) continue;
+    if (notBefore.test(r.substr(end, 16))) continue;
     if (on.test(r.substr(end)) || before.test(lead)) continue; // a date, a phone number
-    if (after.test(v.substr(end, 48))) return digits;
+    if (follows) return digits;
     best = digits;
     const size_t back = m.from > 40 ? m.from - 40 : 0;
     if (words.test(v.substr(back, m.from - back))) return digits; // the first after a word wins
