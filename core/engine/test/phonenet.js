@@ -98,7 +98,7 @@ async function scene() {
   await step(['end']);
 }
 async function urls() {
-  const parts = [['http://', 'HTTP://', 'http:/', 'http:\\\\', 'http:', 'https://', 'ftp://', '', ' http://', 'ht\ttp://'], ['', '', '', 'u@', 'u:p@', 'a@b@'], ['example.com', 'EXAMPLE.com', 'a-b_c.x', 'ex%41mple.com', 'a b', '', '[::1]', '[2001:db8::1]', '[zz]', '10.0.0.7', 'x%zz', 'a^b'],
+  const parts = [['http://', 'HTTP://', 'http:/', 'http:\\\\', 'http:', 'https://', 'ftp://', '', ' http://', 'ht\ttp://'], ['', '', '', 'u@', 'u:p@', 'a@b@'], ['example.com', 'EXAMPLE.com', 'a-b_c.x', 'ex%41mple.com', 'a b', '', '[::1]', '[2001:db8::1]', '[zz]', '10.0.0.7', 'x%zz', 'a^b', '127.1', '0x7f000001', '0300.0250.1.1', '256.0.0.1', '1.2.3.4.5', 'example.123'],
     ['', '', '', ':80', ':8080', ':', ':0', ':65535', ':65536', ':8x'], ['', '/', '/a/b', '/a/../b', '/a/./', '/..', '/a/%2e%2E/c', '/a//b', '\\x\\y', '/é ü', '/"<>`{}|', "/'~%", '/a/..', '/.', '/...', '/%41%zz'], ['', '', '?', '?a=1&b=é', "?'\"<> {}`", '?x#', '?a/../b\\'], ['', '', '#f', '#']];
   for (let i = 0; i < 400; i++) await step(['url', parts.map(pick).join('')]);
 }

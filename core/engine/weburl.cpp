@@ -24,6 +24,44 @@ int dots(const std::string &s) { // "." or "..", also as %2e; 0: neither
   }
   return n <= 2 ? n : 0;
 }
+bool number4(const std::string &s, uint64_t &v) { // an IPv4 number: 0x… in hex, 0… in octal, else decimal
+  if (s.empty()) return false;
+  size_t k = 0;
+  int radix = 10;
+  if (s.size() > 1 && s[0] == '0') radix = small(s[1]) == 'x' ? 16 : 8, k = radix == 16 ? 2 : 1;
+  v = 0;
+  for (; k < s.size(); k++) {
+    const int d = hex(s[k]);
+    if (d < 0 || d >= radix) return false;
+    if (v <= 0xffffffffULL) v = v * uint64_t(radix) + uint64_t(d); // past an address: kept past it, the rest still checked
+  }
+  return true;
+}
+// A host that ends in a number is an IPv4 address as URL has it (127.1, 0x7f000001: 127.0.0.1), or no address at all
+// (256.0.0.1, example.123). False: that. A name that doesn't end in a number is left as it is.
+bool ipv4(std::string &host) {
+  std::vector<std::string> parts{""};
+  for (const char c : host) {
+    if (c == '.') parts.push_back("");
+    else parts.back() += c;
+  }
+  if (parts.back().empty() && parts.size() > 1) parts.pop_back();
+  const std::string &last = parts.back();
+  uint64_t v = 0;
+  const bool digits = !last.empty() && last.find_first_not_of("0123456789") == last.npos;
+  if (!digits && !number4(last, v)) return true; // a name
+  if (parts.size() > 4) return false;
+  uint64_t address = 0;
+  for (size_t k = 0; k < parts.size(); k++) {
+    if (!number4(parts[k], v)) return false;
+    if (k + 1 < parts.size() && v > 255) return false;
+    if (k + 1 == parts.size() && v >= (1ULL << (8 * (5 - parts.size())))) return false;
+    address += k + 1 < parts.size() ? v << (8 * (3 - k)) : v;
+  }
+  host.clear();
+  for (int k = 3; k >= 0; k--) host += (k < 3 ? "." : "") + std::to_string(address >> (8 * k) & 255);
+  return true;
+}
 } // namespace
 
 bool WebUrl::parse(std::string_view from, WebUrl &u) {
@@ -58,6 +96,7 @@ bool WebUrl::parse(std::string_view from, WebUrl &u) {
       if (uint8_t(c) <= 32 || uint8_t(c) >= 127 || strchr("#/:<>?@[\\]^|%", c)) return false; // a name in other letters comes as xn--…
       u.host += small(c);
     }
+    if (!u.host.empty() && !ipv4(u.host)) return false;
   }
   if (u.host.empty()) return false;
   if (colon != auth.npos && colon + 1 < auth.size()) {
