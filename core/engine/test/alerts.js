@@ -23,10 +23,11 @@ class World {
   constructor(m) {
     Object.assign(clock, { now: 0, ids: 0, timers: [], keys: 0 });
     this.said = []; this.settings = m.settings; this.radio = 'on'; this.notes = 0; this.ctxs = new Map(); this.now = new Map(); this.units = new Map(); this.infos = {};
+    this.seenIds = []; this.shownIds = []; this.forgotten = new Set();
     const say = (...l) => this.said.push(JSON.parse(JSON.stringify(l)));
     this.say = say;
     this.battery = createPhoneBatteryWatch({ getEnabled: () => this.settings.notifs.batteryAlerts === true, notify: (a) => say('battery', a.kind, a.deviceId, a.name, a.battery) });
-    this.dropped = createDisconnectWatch({ getEnabled: () => this.settings.notifs.disconnectAlerts === true, notify: (a) => { say('dropped', a.deviceId, a.name); const n = ++this.notes; return { close: () => say('undropped', n) }; } });
+    this.dropped = createDisconnectWatch({ getEnabled: () => this.settings.notifs.disconnectAlerts === true, notify: (a) => { say('dropped', a.deviceId, a.name); const n = ++this.notes; this.shownIds.push(a.deviceId); return { close: () => { this.shownIds = this.shownIds.filter((x) => x !== a.deviceId); say('undropped', n); } }; } });
     this.server = Object.assign(new EventEmitter(), { send: (ctx, x) => say('send', ctx.deviceId, x) });
     this.tasks = new TaskAlerts(this.server);
     this.helper = m.helper ? Object.assign(new EventEmitter(), { request: (cmd, a) => { say('ble', a); return new Promise((r) => setTimeout(() => r({ state: this.radio }), 5)); } }) : null;
@@ -43,13 +44,19 @@ class World {
     const u = this.phones.add({ link, phone: { get info() { return infos[id] || null; } }, views });
     return { link, u, views };
   }
+  resetDropped() { // reset() as it is now: what's waiting or shown goes, who's connected stays known (the old reset() forgot
+    // them too, so a phone connected through alerts off-and-on never alerted when it dropped). For the old code, begin() again
+    // is that for one still here, and forget() for one that isn't; shown ones first, oldest first, as reset() takes them away.
+    const ids = [...this.shownIds, ...this.seenIds.filter((id) => !this.shownIds.includes(id))];
+    for (const id of ids) { const c = this.forgotten.has(id) ? null : this.now.get(id); if (c) this.dropped.begin(c); else this.dropped.forget(id); }
+  }
   async act(m) {
     const { op, id } = m, ctx = this.ctxs.get(m.key), say = this.say;
     if (op === 'here') {
       const ws = { n: m.key, readyState: OPEN, OPEN };
       const c = { deviceId: id, name: m.name, os: m.android ? 'android' : 'ios', authed: true, resumeKey: `k${m.key}`, ws };
       const was = this.now.get(id); if (was) was.ws.readyState = 3; // the server ends the one it replaces
-      this.ctxs.set(m.key, c); this.now.set(id, c);
+      this.ctxs.set(m.key, c); this.now.set(id, c); if (!this.seenIds.includes(id)) this.seenIds.push(id); this.forgotten.delete(id);
       this.server.emit('client', c);
       this.battery.begin(c); this.dropped.begin(c);
       if (m.android) {
@@ -72,8 +79,8 @@ class World {
     else if (op === 'policy') { const c = this.now.get(id); this.server.emit('message', m.m, c, c && c.ws.n === m.key ? c.ws : { readyState: OPEN, OPEN }); }
     else if (op === 'task') { const r = this.tasks[m.what](m.m); say('task', r.code, r.body); }
     else if (op === 'gate') { const x = this.units.get(id); say(x ? x.views.gate() : true); }
-    else if (op === 'set') { this.settings = m.settings; this.battery.setting(m.settings.notifs.batteryAlerts); this.phones.apply(); if (!m.settings.notifs.disconnectAlerts) this.dropped.reset(); }
-    else if (op === 'forget') { this.phones.forget(); this.battery.forget(id); this.dropped.forget(id); }
+    else if (op === 'set') { this.settings = m.settings; this.battery.setting(m.settings.notifs.batteryAlerts); this.phones.apply(); if (!m.settings.notifs.disconnectAlerts) this.resetDropped(); }
+    else if (op === 'forget') { this.phones.forget(); this.battery.forget(id); this.dropped.forget(id); this.forgotten.add(id); }
     else if (op === 'radio') this.radio = m.to;
     else if (op === 'ble') { if (this.helper) this.helper.emit('event', 'ble.near', m.m); }
     else if (op === 'ready') { if (this.helper) this.helper.emit('ready'); }

@@ -100,8 +100,7 @@ void DisconnectWatch::end(const Session &s) {
     if (const int n = h_.notify(id, name)) shown_[id] = n;
   });
 }
-void DisconnectWatch::reset() {
-  live_.clear();
+void DisconnectWatch::reset() { // what's waiting or shown goes; who's connected stays known, so turning alerts back on still catches its drop
   while (!waiting_.empty()) cancel(std::string(waiting_.begin()->first));
   std::vector<std::pair<int, std::string>> all; // the oldest first
   for (const auto &x : shown_) all.emplace_back(x.second, x.first);
