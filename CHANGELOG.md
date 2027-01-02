@@ -12,6 +12,8 @@ Everyone who sent code, reported a problem or tested is thanked under their vers
 ## 4.0.3
 
 - **Windows:** TwinDesk 4 updates itself again: the installer no longer ends together with the TwinDesk that started it. 4.0.0, 4.0.1 and 4.0.2 can update to this one by themselves.
+- **Windows, Mac, Linux:** Drop is back: one conversation with every device, phones too, with text and files.
+- **Windows, Mac, Linux:** ReZume's switch follows on the other side in Multi-device too: turned on here it's on at the phone, and the other way round.
 
 ## 4.0.2
 

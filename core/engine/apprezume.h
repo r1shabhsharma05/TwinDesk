@@ -51,6 +51,7 @@ public:
   void act(const Json &m); // the page's rezumeDo
   void welcome(const std::string &id), closed(const std::string &id);
   bool message(const Json &m, const std::string &from);
+  bool heard(const Json &m, const std::string &from); // several: its switches, flipped on the other side (one at a time: pairsync.h)
   bool received(const Json &batch) { return rz_ && rz_->received(batch); }
   bool event(const Json &m) { return shelf_ && shelf_->event(m); }
   Json view();
@@ -61,6 +62,7 @@ private:
   AppAndroid *phone() const { return h_.phone(h_.several ? solo_->link.id() : ""); }
   std::string partner(); // several: selected for its files; "": nobody
   void start();
+  void tell(bool all); // several: its switches, to the one it's with
   void clear() const; // the copies
 
   const AppPart p_;
@@ -76,6 +78,7 @@ private:
   std::unique_ptr<RzShelf> shelf_;
   std::unique_ptr<ReZume> rz_;
   ReZume::Adb adb_;
+  Json told_; // several: its switches, as the other side has them
   Json area_; // where the chooser opens
   std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
 };

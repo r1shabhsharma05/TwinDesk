@@ -15,7 +15,8 @@ with the pointer does). App windows and documents edited in place stay one-to-on
 
 Off until it's turned on (the ReZume tab on a computer, the ReZume page on the phone). Until then
 nothing is read and no permission is asked. It's one switch for the pair: turned on or off on either
-side, the other follows while they're connected (`pair.sync`, key `rezume`).
+side, the other follows while they're connected (`pair.sync`, key `rezume`). In Multi-device that's the
+device picked; turned on at a phone while none is picked, that phone is.
 
 ## What goes
 

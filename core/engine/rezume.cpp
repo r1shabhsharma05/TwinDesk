@@ -104,7 +104,7 @@ void ReZume::reset(bool ended) {
 // Windows go between two computers, only while the switch is on and this side can stream them.
 bool ReZume::windowsOn() const {
   const Json peer = h_.peer();
-  return h_.window && js::truthy(cfg()["windows"]) && peer && !peer["os"].is("android");
+  return h_.window && js::truthy(cfg()["windows"]) && peer && !peer["os"].is("android") && !peer["os"].is("ios");
 }
 bool ReZume::canSendWindows() const { return windowsOn() && h_.window->canSend(); }
 bool ReZume::canMirror() const {

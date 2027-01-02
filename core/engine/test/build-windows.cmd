@@ -33,6 +33,7 @@ set e=%e% enginesview
 set e=%e% iphonebt
 set e=%e% phonemanage
 set e=%e% phonekey
+set e=%e% droproom
 set e=%e% rezume rzlive rzshelf apprezume
 set e=%e% sysapps appsysapps appkeep phoneterm pty_win
 set e=%e% meshmgr appmeshmgr

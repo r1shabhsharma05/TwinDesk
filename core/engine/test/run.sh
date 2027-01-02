@@ -55,6 +55,8 @@ printf '%s\n' phonekey test/phonekey |
   xargs -P "$(getconf _NPROCESSORS_ONLN)" -I{} sh -c '$0 -c {}.cpp -o "out/$(echo {} | tr / -).o"' "$cc"
 printf '%s\n' rezume rzlive rzshelf apprezume test/rezume test/rzlive |
   xargs -P "$(getconf _NPROCESSORS_ONLN)" -I{} sh -c '$0 -c {}.cpp -o "out/$(echo {} | tr / -).o"' "$cc"
+printf '%s\n' droproom test/droproom |
+  xargs -P "$(getconf _NPROCESSORS_ONLN)" -I{} sh -c '$0 -c {}.cpp -o "out/$(echo {} | tr / -).o"' "$cc"
 printf '%s\n' peerapps apppeerapps test/peerapps |
   xargs -P "$(getconf _NPROCESSORS_ONLN)" -I{} sh -c '$0 -c {}.cpp -o "out/$(echo {} | tr / -).o"' "$cc"
 printf '%s\n' macapps appmacapps test/macapps |
@@ -180,6 +182,7 @@ $cc out/enginesview.o out/test-enginesview.o -o out/enginesview-test -lcrypto -p
 $cc out/iphonebt.o out/test-iphonebt.o -o out/iphonebt-test -lcrypto -pthread
 $cc out/phonemanage.o out/phonelock.o out/phoneapps.o out/sysapps.o out/test-phonemanage.o -o out/phonemanage-test -lcrypto -pthread
 $cc out/phonekey.o out/unlockkeys.o out/unlockclient.o out/helper.o out/child.o out/places.o out/disk.o out/netlink.o out/program.o out/loop.o out/test-phonekey.o -o out/phonekey-test -lcrypto -pthread
+$cc out/droproom.o out/test-droproom.o out/places.o out/disk.o out/loop.o -o out/droproom-test -lcrypto -pthread
 $cc out/rezume.o out/test-rezume.o out/mediapos.o out/places.o out/ada.o out/disk.o out/loop.o -o out/rezume-test -lcrypto -pthread
 $cc out/rzlive.o out/test-rzlive.o out/shareserver.o out/http.o out/web.o out/loop.o out/disk.o out/places.o out/weburl.o out/ada.o -o out/rzlive-test -lssl -lcrypto -pthread
 $cc out/rzsolo.o out/test-rzsolo.o -o out/rzsolo-test -lcrypto
@@ -212,7 +215,7 @@ part() { # runs what it's given, 12 at once (80 of them took more than 16 GB), a
 }
 case "${2:-1}" in 1) part "node test/peerapps.js out/peerapps-test 200 $n" "node test/screenlookmac.js out/screenlook-test 300 $n";; esac
 case "${2:-1}" in 1) part "node test/macapps.js out/macapps-test 200 $n";; esac
-case "${2:-1}" in 1) part "node test/plays.js out/plays-test 700 $n" "node test/rezume.js out/rezume-test 60 $n" "node test/rzlive.js out/rzlive-test 300 $n";; esac
+case "${2:-1}" in 1) part "node test/plays.js out/plays-test 700 $n" "node test/rezume.js out/rezume-test 60 $n" "node test/droproom.js out/droproom-test 20 $n" "node test/rzlive.js out/rzlive-test 300 $n";; esac
 case "${2:-1}" in 1) part "node test/rzsolo.js out/rzsolo-test 200 $n";; esac
 case "${2:-1}" in 1) part "node test/mediapos.js out/mediapos-test 200 $n";; esac
 case "${2:-1}" in 1) part "node test/rzpick.js out/rzpick-test 200 $n";; esac

@@ -35,7 +35,11 @@ AppReZume::AppReZume(const AppPart &p, Hooks h) : p_(p), h_(std::move(h)), cache
   if (!h_.several) return;
   AppRzSolo::Hooks s;
   s.session = h_.session;
-  s.welcome = [this] { if (rz_) rz_->welcome(); };
+  s.welcome = [this] {
+    const Json os = h_.session(solo_->link.id())["os"];
+    tell(os.is("android") || os.is("ios")); // a phone takes this computer's, as with one device
+    if (rz_) rz_->welcome();
+  };
   s.closed = [this] { if (rz_) rz_->closed(); };
   s.receive = [this](const Json &m) { return rz_ && rz_->message(m); };
   solo_ = std::make_unique<AppRzSolo>(p_, std::move(s));
@@ -204,7 +208,40 @@ void AppReZume::start() {
   rz_->apply();
 }
 
-void AppReZume::apply() { rz_ ? rz_->apply() : load(); }
+void AppReZume::apply() {
+  if (solo_) tell(false);
+  rz_ ? rz_->apply() : load();
+}
+void AppReZume::tell(bool all) {
+  const Json s = p_.settings()["rezume"];
+  const auto now = [&](const char *k) { return Json(js::truthy(s[k])); };
+  const Json was = std::exchange(told_, Json{{"on", now("on")}, {"send", now("send")}, {"receive", now("receive")}});
+  for (const auto &[k, v] : told_.map()) {
+    if (!all && (!was || was[k].yes() == v.yes())) continue;
+    Json m{{"t", "pair.sync"}};
+    if (k == "on") m.set("key", "rezume"), m.set("value", v);
+    else m.set("feature", "rezume"), m.set("dir", k == "send" ? "out" : "in"), m.set("on", v);
+    solo_->link.send(m);
+  }
+}
+bool AppReZume::heard(const Json &m, const S &from) {
+  if (!solo_ || !m["t"].is("pair.sync") || !(m["key"].is("rezume") || m["feature"].is("rezume"))) return false;
+  const bool main = m["key"].is("rezume");
+  const Json &v = m[main ? "value" : "on"];
+  if (v.kind() != Json::Bool || (!main && !m["dir"].is("out") && !m["dir"].is("in"))) return true;
+  Json s = p_.settings()["rezume"];
+  const Json os = h_.session(from)["os"];
+  // Turned on at a phone while it's with nobody here: with that one.
+  const bool pick = from != solo_->link.id() && main && v.yes() && s["with"]["id"].s().empty() && (os.is("android") || os.is("ios"));
+  if (from != solo_->link.id() && !pick) return true;
+  const char *key = main ? "on" : m["dir"].is("out") ? "receive" : "send"; // told from their side
+  if (!pick) tell(false); // what was flipped here a moment ago goes first
+  s.set(key, v), p_.keep("rezume", s);
+  told_.set(key, v);
+  if (pick) solo_->link.choose(from);
+  apply(), p_.push();
+  return true;
+}
 void AppReZume::act(const Json &m) {
   const Json &a = m["a"];
   if (a.is("with")) return solo_ ? solo_->link.choose(m["id"].s()), p_.push() : void();

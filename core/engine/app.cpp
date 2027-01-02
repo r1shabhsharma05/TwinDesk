@@ -70,6 +70,7 @@
 #include "crypto.h"
 #include "deckhere.h"
 #include "discovery.h"
+#include "droproom.h"
 #include "lanaddrs.h"
 #include "drivehost.h"
 #include "enginesview.h"
@@ -649,6 +650,7 @@ private:
     pcApps();
     peerApps();
     rezume(me);
+    if (!off("drop")) dropRoom();
     managers();
     plays();
     tools();
@@ -991,6 +993,38 @@ private:
     };
     wake_ = std::make_unique<AppWake>(part(), std::move(h));
   }
+  // Drop: the room with every device.
+  void dropRoom() {
+    DropRoom::Hooks h;
+    h.self = device_["id"].s(), h.os = kOs, h.dir = data_.u8string();
+    h.name = [this] { return device_["name"].s(); };
+    h.id = [] { return Outbox::uuid(); };
+    h.settings = [this] { return settings_["drop"]; };
+    h.set = [this](const Json &s) { settings_.set("drop", s), save(); };
+    h.links = [this] { return ids(); };
+    h.send = [this](const std::string &id, const Json &m) { return to(id, m); };
+    h.phone = [this](const std::string &id) { const auto c = who(id); return c && phoneOs(c->os); };
+    h.members = [this] {
+      Json l = Json::List{};
+      const auto c = now();
+      if (!several_ && c) l.push(Json{{"id", c->deviceId}, {"name", c->name}, {"os", c->os}, {"online", true}});
+      const Json all = several_ && mesh_ ? mesh_->hub().peers(true) : Json(Json::List{});
+      for (const Json &d : all.list()) l.push(Json{{"id", d["id"]}, {"name", d["name"]}, {"os", d["os"]}, {"online", d["connected"].yes() || d["state"].is("via")}});
+      return l;
+    };
+    h.change = [this] { push(); };
+    h.note = [this](const std::string &title, const std::string &body) {
+      if (!front_) window_->send("note", Json{{"id", ++ids_}, {"title", title}, {"body", body}, {"silent", false}});
+    };
+    h.pick = [this](DropRoom::Answer done) {
+      window_->call("dialog", Json{{"kind", "open"}, {"win", win_}, {"title", ""}, {"at", ""}, {"button", ""}, {"props", Json::List{"openFile", "multiSelections"}}, {"filters", Json::List{}}}, std::move(done));
+    };
+    h.open = [this](const std::string &p) { window_->send("open", Json{{"path", p}}); };
+    h.reveal = [this](const std::string &p) { window_->send("reveal", Json{{"path", p}}); };
+    h.downloads = [this] { return downloads_; };
+    h.log = [this](const std::string &x) { log(x); };
+    room_ = std::make_unique<DropRoom>(loop_, std::move(h));
+  }
   // Both ways of a session's start: what the other is told of us.
   void came(const Peer &c) {
 #ifdef __APPLE__
@@ -1001,6 +1035,7 @@ private:
     if (bt_ && c.android() && btPhone() == c.deviceId) bt_->apply();
     if (plays_) plays_->welcome(c);
     if (wake_) wake_->welcome(c), wake_->nearby(), wake_->changed();
+    if (room_) room_->up(c.deviceId);
     if (phoneOs(c.os)) to(c.deviceId, Json{{"t", "phone.mac"}, {"hotkey", hotkey(settings_["keys"]["hotkey"].s())}}); // its Keyboard page names it
   }
 #ifdef __APPLE__
@@ -2180,6 +2215,7 @@ private:
     if (several_ && from) line(id);
     const bool picked = !several_ || id == mesh_->hub().selectedId(), phones = from && (!several_ || phoneOs(from->os)), hubs = phones && (!several_ || id == hubPhone_);
     if (from && debug_) debug_->bus(id, x);
+    if (from && several_ && rezume_ && rezume_->heard(x, id)) return;
     if (from && ((debug_ && debug_->message(x, id)) || (pairs_ && pairs_->message(x, id)))) return;
     if (from && cable_ && cable_->message(x, *from)) return;
     if (from && tools_ && tools_->message(x, from->deviceId)) return;
@@ -2189,6 +2225,7 @@ private:
       if (AppMacApps *const a = macAppsOf(id); a && a->message(x)) return;
     if (from && ((wake_ && wake_->message(x, *from)) || (plays_ && plays_->message(x, *from)))) return;
     if (from && rezume_ && rezume_->message(x, several_ ? id : "")) return;
+    if (from && DropRoom::ours(t)) return room_ ? room_->heard(x, from->deviceId) : void();
     if (from && peerApps_ && peerApps_->message(x, several_ ? id : "")) return;
     if (from && pcApps_ && pcApps_->message(x, several_ ? id : "")) return;
     if (from && fullKvm_ && fullKvm_->message(x, id.empty() ? from->deviceId : id)) return;
@@ -3868,7 +3905,7 @@ private:
       plug_.reset();
     }
     appSystem_.reset();
-    hand_.reset(), web_.reset(), drive_.reset(), photo_.reset();
+    hand_.reset(), web_.reset(), drive_.reset(), photo_.reset(), room_.reset();
     if (cam_) cam_->stop();
     if (remote_) remote_->stop();
     rezume_.reset(); // what it opened in place goes while the others are there
@@ -4132,6 +4169,7 @@ private:
     else if (const auto a = macApps_.find(several_ && c ? c->deviceId : ""); a != macApps_.end() && a->second) o.set("apps", a->second->view());
     else if (peerApps_) o.set("apps", Json{{"list", Json::List{}}, {"loading", false}, {"message", ""}, {"open", 0}});
     if (rezume_) o.set("rezume", rezume_->view());
+    if (room_) o.set("drop", room_->state());
     if (managers_) o.set("mgr", managers_->view());
     if (drive_) o.set("drive", drive_->view()), o.set("folders", drive_->foldersView());
     return o;
@@ -4839,6 +4877,7 @@ private:
     if (hand_ && hand_->waits(name, a, answer)) return true;
     if (plays_ && plays_->waits(name, a, answer)) return true;
     if (name == "plugins") return plug_ && a.kind() == Json::Object ? plug_->ask(a, answer) : answer(Json()), true;
+    if (name == "drop") return room_ && a.kind() == Json::Object ? room_->act(a, answer) : answer(Json()), true;
     const Json none{std::initializer_list<std::pair<std::string, Json>>{}};
     const auto or_ = [&](Json other) { return [answer, other = std::move(other)](const std::string &why, const Json &v) { answer(why.empty() ? v : other); }; };
     Decks *d = deckHere_ ? &deckHere_->decks : nullptr;
@@ -5564,6 +5603,7 @@ private:
   int ringNote_ = 0;
   bool front_ = false;
   std::unique_ptr<AppPairs> pairs_;
+  std::unique_ptr<DropRoom> room_;
   std::map<std::string, int> heard_; // several: the sound of each one's pair, as it was applied
   std::unique_ptr<AppDebug> debug_; // several
   std::unique_ptr<AppApi> api_;
