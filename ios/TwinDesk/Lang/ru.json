@@ -1380,5 +1380,20 @@
   "No app here opens ssh links. The command is copied.": "Здесь нет приложения для ссылок ssh. Команда скопирована.",
   "The computer’s terminal on the phone": "Терминал компьютера на телефоне",
   "More keys": "Больше клавиш",
-  "Fewer keys": "Меньше клавиш"
+  "Fewer keys": "Меньше клавиш",
+  "Active document on {name}": "Активный документ на {name}",
+  "Content": "Содержимое",
+  "Continue from {name}": "Продолжить с {name}",
+  "Dismiss": "Скрыть",
+  "Documents": "Документы",
+  "Getting {name}…": "Получение {name}…",
+  "It couldn’t be sent": "Не удалось отправить",
+  "Items from {name}": "Элементы с {name}",
+  "No app here opens {url}": "Здесь нет приложения, которое открывает {url}",
+  "Not available on {name}. Update TwinDesk there.": "Недоступно на {name}. Обновите там TwinDesk.",
+  "Open received items automatically": "Автоматически открывать полученное",
+  "Pick up where you left off": "Продолжить с того же места",
+  "Show a notification": "Показывать уведомление",
+  "Silent, replaced by the next": "Беззвучно, заменяется следующим",
+  "Web pages": "Веб-страницы"
 }

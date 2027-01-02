@@ -37,7 +37,7 @@ const PAGES = {
   activity: { desk: 'activity', android: 'Activity', ios: 'activity' }, // every app (Android ActivityPage.kt, iPhone ActivityView.swift)
   files: { desk: 'files', android: 'Files', ios: 'files' },
   drop: { desk: 'drop', android: 'Drop', ios: 'drop' },
-  rezume: { desk: 'rezume', android: 'Rezume' },
+  rezume: { desk: 'rezume', android: 'Rezume', ios: 'rezume' },
   audio: { desk: 'audio', android: 'Sound', ios: 'audio' },
   camera: { desk: 'camera', android: 'Camera', ios: 'camera' },
   nowplaying: { android: 'Media', ios: 'media' },

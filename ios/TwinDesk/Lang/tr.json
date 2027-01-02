@@ -1380,5 +1380,20 @@
   "No app here opens ssh links. The command is copied.": "Burada ssh bağlantılarını açan uygulama yok. Komut kopyalandı.",
   "The computer’s terminal on the phone": "Bilgisayarın terminali telefonda",
   "More keys": "Daha fazla tuş",
-  "Fewer keys": "Daha az tuş"
+  "Fewer keys": "Daha az tuş",
+  "Active document on {name}": "{name} üzerindeki etkin belge",
+  "Content": "İçerik",
+  "Continue from {name}": "{name} cihazından devam et",
+  "Dismiss": "Kapat",
+  "Documents": "Belgeler",
+  "Getting {name}…": "{name} alınıyor…",
+  "It couldn’t be sent": "Gönderilemedi",
+  "Items from {name}": "{name} cihazından gelen öğeler",
+  "No app here opens {url}": "Burada {url} adresini açan bir uygulama yok",
+  "Not available on {name}. Update TwinDesk there.": "{name} üzerinde yok. Orada TwinDesk’i güncelleyin.",
+  "Open received items automatically": "Alınan öğeleri otomatik aç",
+  "Pick up where you left off": "Kaldığın yerden devam et",
+  "Show a notification": "Bildirim göster",
+  "Silent, replaced by the next": "Sessiz, sonrakiyle değişir",
+  "Web pages": "Web sayfaları"
 }

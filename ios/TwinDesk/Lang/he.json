@@ -1380,5 +1380,20 @@
   "No app here opens ssh links. The command is copied.": "אין כאן אפליקציה שפותחת קישורי ssh. הפקודה הועתקה.",
   "The computer’s terminal on the phone": "המסוף של המחשב בטלפון",
   "More keys": "עוד מקשים",
-  "Fewer keys": "פחות מקשים"
+  "Fewer keys": "פחות מקשים",
+  "Active document on {name}": "המסמך הפעיל ב-{name}",
+  "Content": "תוכן",
+  "Continue from {name}": "המשך מ-{name}",
+  "Dismiss": "סגור",
+  "Documents": "מסמכים",
+  "Getting {name}…": "מוריד את {name}…",
+  "It couldn’t be sent": "לא ניתן היה לשלוח",
+  "Items from {name}": "פריטים מ-{name}",
+  "No app here opens {url}": "אין כאן אפליקציה שפותחת את {url}",
+  "Not available on {name}. Update TwinDesk there.": "לא זמין ב-{name}. יש לעדכן שם את TwinDesk.",
+  "Open received items automatically": "פתח פריטים שהתקבלו אוטומטית",
+  "Pick up where you left off": "המשך מאיפה שהפסקת",
+  "Show a notification": "הצג התראה",
+  "Silent, replaced by the next": "שקט, מוחלף בבא",
+  "Web pages": "דפי אינטרנט"
 }

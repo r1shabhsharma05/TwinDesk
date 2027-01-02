@@ -1380,5 +1380,20 @@
   "No app here opens ssh links. The command is copied.": "Żadna aplikacja nie otwiera tu linków ssh. Polecenie skopiowano.",
   "The computer’s terminal on the phone": "Terminal komputera na telefonie",
   "More keys": "Więcej klawiszy",
-  "Fewer keys": "Mniej klawiszy"
+  "Fewer keys": "Mniej klawiszy",
+  "Active document on {name}": "Aktywny dokument na {name}",
+  "Content": "Zawartość",
+  "Continue from {name}": "Kontynuuj z urządzenia {name}",
+  "Dismiss": "Zamknij",
+  "Documents": "Dokumenty",
+  "Getting {name}…": "Pobieranie: {name}…",
+  "It couldn’t be sent": "Nie udało się wysłać",
+  "Items from {name}": "Elementy z urządzenia {name}",
+  "No app here opens {url}": "Żadna aplikacja na tym urządzeniu nie otwiera adresu {url}",
+  "Not available on {name}. Update TwinDesk there.": "Niedostępne na {name}. Zaktualizuj tam TwinDesk.",
+  "Open received items automatically": "Automatycznie otwieraj odebrane elementy",
+  "Pick up where you left off": "Kontynuuj od miejsca przerwania",
+  "Show a notification": "Pokaż powiadomienie",
+  "Silent, replaced by the next": "Ciche, zastępowane przez następne",
+  "Web pages": "Strony internetowe"
 }

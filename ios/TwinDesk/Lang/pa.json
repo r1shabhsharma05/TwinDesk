@@ -1380,5 +1380,20 @@
   "No app here opens ssh links. The command is copied.": "ਇੱਥੇ ਕੋਈ ਐਪ ssh ਲਿੰਕ ਨਹੀਂ ਖੋਲ੍ਹਦੀ। ਕਮਾਂਡ ਕਾਪੀ ਹੋ ਗਈ ਹੈ।",
   "The computer’s terminal on the phone": "ਫ਼ੋਨ ’ਤੇ ਕੰਪਿਊਟਰ ਦਾ ਟਰਮੀਨਲ",
   "More keys": "ਹੋਰ ਕੁੰਜੀਆਂ",
-  "Fewer keys": "ਘੱਟ ਕੁੰਜੀਆਂ"
+  "Fewer keys": "ਘੱਟ ਕੁੰਜੀਆਂ",
+  "Active document on {name}": "{name} 'ਤੇ ਸਰਗਰਮ ਦਸਤਾਵੇਜ਼",
+  "Content": "ਸਮੱਗਰੀ",
+  "Continue from {name}": "{name} ਤੋਂ ਜਾਰੀ ਰੱਖੋ",
+  "Dismiss": "ਹਟਾਓ",
+  "Documents": "ਦਸਤਾਵੇਜ਼",
+  "Getting {name}…": "{name} ਲਿਆ ਰਿਹਾ ਹੈ…",
+  "It couldn’t be sent": "ਭੇਜਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ",
+  "Items from {name}": "{name} ਤੋਂ ਚੀਜ਼ਾਂ",
+  "No app here opens {url}": "ਇੱਥੇ ਕੋਈ ਐਪ {url} ਨਹੀਂ ਖੋਲ੍ਹਦੀ",
+  "Not available on {name}. Update TwinDesk there.": "{name} 'ਤੇ ਉਪਲਬਧ ਨਹੀਂ। ਉੱਥੇ TwinDesk ਅੱਪਡੇਟ ਕਰੋ।",
+  "Open received items automatically": "ਮਿਲੀਆਂ ਚੀਜ਼ਾਂ ਆਪਣੇ-ਆਪ ਖੋਲ੍ਹੋ",
+  "Pick up where you left off": "ਜਿੱਥੇ ਛੱਡਿਆ ਸੀ ਉੱਥੋਂ ਸ਼ੁਰੂ ਕਰੋ",
+  "Show a notification": "ਨੋਟੀਫਿਕੇਸ਼ਨ ਦਿਖਾਓ",
+  "Silent, replaced by the next": "ਚੁੱਪ, ਅਗਲੇ ਨਾਲ ਬਦਲਿਆ",
+  "Web pages": "ਵੈੱਬ ਪੇਜ"
 }

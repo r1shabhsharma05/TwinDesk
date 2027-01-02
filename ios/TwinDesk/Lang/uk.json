@@ -1380,5 +1380,20 @@
   "No app here opens ssh links. The command is copied.": "Тут немає застосунку для посилань ssh. Команду скопійовано.",
   "The computer’s terminal on the phone": "Термінал комп’ютера на телефоні",
   "More keys": "Більше клавіш",
-  "Fewer keys": "Менше клавіш"
+  "Fewer keys": "Менше клавіш",
+  "Active document on {name}": "Активний документ на {name}",
+  "Content": "Вміст",
+  "Continue from {name}": "Продовження з {name}",
+  "Dismiss": "Закрити",
+  "Documents": "Документи",
+  "Getting {name}…": "Отримання {name}…",
+  "It couldn’t be sent": "Не вдалося надіслати",
+  "Items from {name}": "Елементи з {name}",
+  "No app here opens {url}": "Жоден додаток тут не відкриває файл {url}",
+  "Not available on {name}. Update TwinDesk there.": "Недоступно на {name}. Оновіть TwinDesk на цьому пристрої.",
+  "Open received items automatically": "Автоматично відкривати отримані елементи",
+  "Pick up where you left off": "Продовжуйте з того місця, де ви зупинилися",
+  "Show a notification": "Показати сповіщення",
+  "Silent, replaced by the next": "Без звуку, замінено наступним",
+  "Web pages": "Веб-сторінки"
 }

@@ -5,9 +5,10 @@
 // Over everything: the computer's screen and the Remote (full screen), pairing, an invite.
 import SwiftUI
 import UniformTypeIdentifiers
+import QuickLook
 
 enum Page: String, CaseIterable, Identifiable, Hashable {
-    case overview, connection, flick, receive, share, remote, apps, terminal, deck, plugins, clipboard, notifications, files, drop, activity, photos, phone, messages, audio, camera, media, airplay, shortcuts, signing, unlock, general, about
+    case overview, connection, flick, receive, share, remote, apps, terminal, deck, plugins, clipboard, notifications, files, drop, rezume, activity, photos, phone, messages, audio, camera, media, airplay, shortcuts, signing, unlock, general, about
     var id: String { rawValue }
 
     var title: String {
@@ -26,6 +27,7 @@ enum Page: String, CaseIterable, Identifiable, Hashable {
         case .notifications: return tr("Notifications")
         case .files: return tr("File Sharing")
         case .drop: return tr("Drop")
+        case .rezume: return "ReZume"
         case .activity: return tr("Activity")
         case .photos: return tr("Photos")
         case .phone: return tr("Phone")
@@ -58,6 +60,7 @@ enum Page: String, CaseIterable, Identifiable, Hashable {
         case .notifications: return "bell.fill"
         case .files: return "folder.fill"
         case .drop: return "bubble.left.and.bubble.right.fill"
+        case .rezume: return "arrowshape.turn.up.right.fill"
         case .activity: return "list.bullet"
         case .photos: return "photo.fill.on.rectangle.fill"
         case .phone: return "phone.fill"
@@ -93,6 +96,7 @@ enum Page: String, CaseIterable, Identifiable, Hashable {
         case .media: return Color(red: 0.98, green: 0.24, blue: 0.5)
         case .airplay: return Color(red: 1, green: 0.8, blue: 0.0)
         case .drop: return Color(red: 1, green: 0.62, blue: 0.04)
+        case .rezume: return Color(red: 0.2, green: 0.67, blue: 1)
         case .activity: return Color(red: 0.75, green: 0.35, blue: 0.95)
         case .shortcuts: return Color(red: 0.37, green: 0.36, blue: 0.9)
         case .signing: return Color(red: 0.25, green: 0.52, blue: 0.56)
@@ -107,7 +111,7 @@ enum Page: String, CaseIterable, Identifiable, Hashable {
     static let defaultGroups: [[Page]] = [
         [.overview, .connection, .flick],
         [.receive, .share, .remote, .apps, .terminal, .deck, .plugins],
-        [.clipboard, .notifications, .files, .drop, .activity, .photos, .phone, .messages],
+        [.clipboard, .notifications, .files, .drop, .rezume, .activity, .photos, .phone, .messages],
         [.audio, .camera, .media],
         [.airplay, .shortcuts, .signing, .unlock],
         [.general, .about],
@@ -165,6 +169,7 @@ final class AppUI: ObservableObject {
     @Published var history: String?   // a history's own view: "clip" or "notifs" (HistoryView.swift)
     @Published var intro = false      // the intro (Intro.swift), over everything
     @Published var news = false       // What's new
+    @Published var preview: URL?      // a document ReZume brought, shown (Rezume.swift)
 
     // Open a page: iPad, in the sidebar. iPhone: a tab's own page, that tab (at its root); any
     // other, over the tab that's open, so Back returns to where it was opened from.
@@ -220,6 +225,7 @@ struct RootView: View {
                 IntroView { ui.intro = false; if Intro.done(core) { ui.news = true } }
             }
             .sheet(isPresented: $ui.news) { WhatsNewSheet() }
+            .quickLookPreview($ui.preview)
             .onAppear {
                 if Intro.due(core) { ui.intro = true }
                 #if targetEnvironment(simulator)
@@ -630,6 +636,7 @@ struct Sidebar: View {
         case .notifications: return core.sync.get("notifs", "in")
         case .files: return core.files.batches.contains { !$0.finished }
         case .drop: return core.drop.unread() > 0
+        case .rezume: return core.rezume.incoming != nil
         case .photos: return core.hub.mediaOn || core.hub.filesOn
         case .audio: return core.sound.playing
         case .camera: return core.camera.on
@@ -669,6 +676,7 @@ struct PageView: View {
         case .files: FilesView()
         case .flick: FlickPage()
         case .drop: DropView()
+        case .rezume: RezumeView()
         case .activity: ActivityView()
         case .photos: PhotosView()
         case .phone: PhoneView()

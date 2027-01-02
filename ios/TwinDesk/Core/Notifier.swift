@@ -18,6 +18,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         static let screen = "screen"
         static let sign = "sign"
         static let drop = "drop"
+        static let rezume = "rezume"
     }
 
     func setUp() {
@@ -116,6 +117,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         post("drop", from.isEmpty ? tr("Drop") : from, String(text.prefix(300)), cat: Cat.drop, sound: true, thread: "drop")
     }
 
+    // ReZume: the computer's page or document, one at a time; sent on purpose, with a sound.
+    func rezume(_ title: String, from: String, info: [String: Any], loud: Bool) {
+        post("rezume", tr("Continue from {name}", ["name": from]), title, cat: Cat.rezume, info: info, sound: loud, thread: "rezume")
+    }
+
     func cancel(_ id: String) { c.removeDeliveredNotifications(withIdentifiers: [id]) }
     // A plugin removed from this phone: all of its own, and no other's.
     func cancelPlugin(_ id: String) {
@@ -185,6 +191,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             core.changed()
         case (Cat.drop, _):
             DispatchQueue.main.async { AppUI.shared.open(.drop) }
+        case (Cat.rezume, UNNotificationDefaultActionIdentifier):
+            DispatchQueue.main.async { core.rezume.tapped(info) }
         case (Cat.sign, _):
             core.signer.tappedNotification(app: info["app"] as? String)
         case (Cat.invite, _):

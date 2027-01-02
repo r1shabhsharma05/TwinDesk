@@ -1380,5 +1380,20 @@
   "No app here opens ssh links. The command is copied.": "هیچ برنامه‌ای اینجا پیوندهای ssh را باز نمی‌کند. فرمان کپی شد.",
   "The computer’s terminal on the phone": "ترمینال رایانه روی تلفن",
   "More keys": "کلیدهای بیشتر",
-  "Fewer keys": "کلیدهای کمتر"
+  "Fewer keys": "کلیدهای کمتر",
+  "Active document on {name}": "سند فعال روی {name}",
+  "Content": "محتوا",
+  "Continue from {name}": "ادامه از {name}",
+  "Dismiss": "بستن",
+  "Documents": "اسناد",
+  "Getting {name}…": "در حال دریافت {name}…",
+  "It couldn’t be sent": "ارسال نشد",
+  "Items from {name}": "موارد از {name}",
+  "No app here opens {url}": "هیچ برنامه‌ای اینجا {url} را باز نمی‌کند",
+  "Not available on {name}. Update TwinDesk there.": "در {name} در دسترس نیست. TwinDesk را آنجا به‌روزرسانی کنید.",
+  "Open received items automatically": "باز کردن خودکار موارد دریافتی",
+  "Pick up where you left off": "ادامه از همان‌جا که رها کردید",
+  "Show a notification": "نمایش اعلان",
+  "Silent, replaced by the next": "بی‌صدا، با مورد بعدی جایگزین می‌شود",
+  "Web pages": "صفحات وب"
 }

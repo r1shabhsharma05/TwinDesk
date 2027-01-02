@@ -65,6 +65,11 @@ enum Proto {
         static let fileCancel = "file.cancel"
         static let filePull = "file.pull"
         static let filesDone = "files.done"
+        static let rzPolicy = "rz.policy" // ReZume (Rezume.swift)
+        static let rzOffer = "rz.offer"
+        static let rzClear = "rz.clear"
+        static let rzTake = "rz.take"
+        static let rzDone = "rz.done"
         static let fclipOffer = "fclip.offer"
         static let fclipPaste = "fclip.paste"
         static let fclipGone = "fclip.gone"

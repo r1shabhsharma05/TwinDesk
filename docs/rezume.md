@@ -32,6 +32,10 @@ device picked; turned on at a phone while none is picked, that phone is.
 | Phone | App | The app in front (Accessibility), or through wireless debugging when Accessibility is off | A phone window (Mirror apps; needs wireless debugging) |
 | Computer | App window | The app in front when it shows no web page or document (off by default: ReZume › App windows, on both computers) | Its windows, streamed one by one as the Apps tab's are |
 
+**iPhone** (`ios/TwinDesk/Core/Rezume.swift`): the computer's web page or document comes here, as one quiet
+notification; a tap opens the page in the browser, or brings the document into Received and shows it. iOS
+tells no app what's in front, so the iPhone offers nothing.
+
 A browser tab showing a local file (`file:///…`, a PDF in Edge, Chrome, Firefox or Safari) is offered as that document, never as a link (`shared/docfind.js`, which also reads VLC's list and finds a folder's next file). Only `http` and `https` addresses are ever opened. A browser always sends its tab's link, never its
 window; a video (YouTube, Vimeo, Twitch, Dailymotion, a video file) opens at the second it was at
 (Windows and Linux: the system's media controls; Mac: the browser, where it allows JavaScript from

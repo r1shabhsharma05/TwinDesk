@@ -1380,5 +1380,20 @@
   "No app here opens ssh links. The command is copied.": "لا يوجد هنا تطبيق يفتح روابط ssh. نُسخ الأمر.",
   "The computer’s terminal on the phone": "طرفية الكمبيوتر على الهاتف",
   "More keys": "مفاتيح أكثر",
-  "Fewer keys": "مفاتيح أقل"
+  "Fewer keys": "مفاتيح أقل",
+  "Active document on {name}": "المستند النشط على {name}",
+  "Content": "المحتوى",
+  "Continue from {name}": "المتابعة من {name}",
+  "Dismiss": "تجاهل",
+  "Documents": "المستندات",
+  "Getting {name}…": "جارٍ جلب {name}…",
+  "It couldn’t be sent": "تعذّر إرساله",
+  "Items from {name}": "عناصر من {name}",
+  "No app here opens {url}": "لا يوجد تطبيق هنا يفتح {url}",
+  "Not available on {name}. Update TwinDesk there.": "غير متاح على {name}. حدّث TwinDesk هناك.",
+  "Open received items automatically": "فتح العناصر المستلمة تلقائيًا",
+  "Pick up where you left off": "أكمل من حيث توقفت",
+  "Show a notification": "عرض إشعار",
+  "Silent, replaced by the next": "إشعار صامت يحل محله التالي",
+  "Web pages": "صفحات الويب"
 }

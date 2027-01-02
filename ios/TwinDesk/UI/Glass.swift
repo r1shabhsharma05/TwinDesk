@@ -491,7 +491,7 @@ struct FeatureIcon: View {
         "house.fill": "overview", "link": "link", "display": "display", "rectangle.on.rectangle": "phone", "gamecontroller.fill": "gamepad",
         "macwindow.on.rectangle": "apps", "square.grid.3x3.fill": "deck", "square.grid.2x2.fill": "deck", "doc.on.clipboard.fill": "clipboard",
         "bell.fill": "bell", "bell.badge.fill": "bell", "bell.and.waves.left.and.right.fill": "bell", "folder.fill": "folder",
-        "folder.fill.badge.plus": "files", "bubble.left.and.bubble.right.fill": "message", "message.fill": "message", "list.bullet": "activity",
+        "folder.fill.badge.plus": "files", "bubble.left.and.bubble.right.fill": "message", "message.fill": "message", "list.bullet": "activity", "arrowshape.turn.up.right.fill": "rezume",
         "photo.fill.on.rectangle.fill": "photo", "photo.on.rectangle": "photo", "speaker.wave.2.fill": "audio", "video.fill": "camera",
         "play.fill": "play", "pause.fill": "pause", "forward.fill": "next", "music.note": "media", "gearshape.fill": "general", "info": "about",
         "mic.fill": "mic", "hand.point.up.left.fill": "cursor", "dot.radiowaves.forward": "air", "play.rectangle.on.rectangle.fill": "present",

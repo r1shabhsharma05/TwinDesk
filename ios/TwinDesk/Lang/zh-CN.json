@@ -1380,5 +1380,20 @@
   "No app here opens ssh links. The command is copied.": "此处没有可打开 ssh 链接的应用，命令已复制。",
   "The computer’s terminal on the phone": "在手机上使用电脑的终端",
   "More keys": "更多按键",
-  "Fewer keys": "收起按键"
+  "Fewer keys": "收起按键",
+  "Active document on {name}": "{name} 上的活动文档",
+  "Content": "内容",
+  "Continue from {name}": "继续 {name} 上的内容",
+  "Dismiss": "查看设置",
+  "Documents": "文档",
+  "Getting {name}…": "正在获取 {name}…",
+  "It couldn’t be sent": "无法发送该内容",
+  "Items from {name}": "来自 {name} 的项目",
+  "No app here opens {url}": "这里没有应用可以打开 {url}",
+  "Not available on {name}. Update TwinDesk there.": "{name} 上不可用。请在那里更新 TwinDesk。",
+  "Open received items automatically": "自动打开收到的内容",
+  "Pick up where you left off": "从上次中断的地方继续",
+  "Show a notification": "显示通知",
+  "Silent, replaced by the next": "静默，被下一条替换",
+  "Web pages": "网页"
 }

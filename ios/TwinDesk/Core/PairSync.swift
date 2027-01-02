@@ -15,6 +15,7 @@ final class PairSync: Feature {
         "remote": ("remote.allow", ""), // out: this device's Remote may move the computer (its Remote › Allow)
         "files": ("files.send", ""), // out: the computer takes files dropped from here (its Accept files)
         "mic": ("mic.send", ""), // out: this device's microphone on the computer (its Use the iPhone's microphone)
+        "rezume": ("", "rezume.receive"), // in: what the computer offers; its own switch is the shared value "rezume"
     ]
 
     // Shared values, the same on both sides (the computers' VALUES): stored as strings.
@@ -30,6 +31,10 @@ final class PairSync: Feature {
     }
 
     private func adoptValue(_ key: String, _ v: Any?) {
+        if key == "rezume" { // the same switch on both sides, kept by ReZume itself
+            if let on = v as? Bool { core.rezume.set("on", on, sync: false) }
+            return
+        }
         guard Self.valueDefaults[key] != nil, let v = v, !(v is NSNull) else { return }
         core.store.setString("value." + key, "\(v)")
     }
@@ -45,13 +50,19 @@ final class PairSync: Feature {
         if feature == "notifs" && dir == "out" { return false }
         let k = dir == "out" ? o : i
         if k.isEmpty { return false }
-        return core.store.flag(k, false) // on only when saved on
+        return core.store.flag(k, feature == "rezume") // on only when saved on; ReZume's is on, behind its own switch
     }
 
     // The person flipped a switch here: tell the computer, which follows.
     func set(_ feature: String, _ dir: String, _ on: Bool) {
         apply(feature, dir, on)
         core.send(msg(Proto.T.pairSync, ["feature": feature, "dir": dir, "on": on]))
+        remember()
+    }
+
+    // ReZume's Receive was flipped here (its page).
+    func rezumeReceive(_ on: Bool) {
+        core.send(msg(Proto.T.pairSync, ["feature": "rezume", "dir": "in", "on": on]))
         remember()
     }
 
@@ -62,6 +73,7 @@ final class PairSync: Feature {
         case "clipboard": core.clip.sendPolicy()
         case "notifs": core.notifs.sendPolicy()
         case "audio": core.sound.sendPolicy()
+        case "rezume": core.rezume.apply()
         default: break
         }
         core.changed()
@@ -69,7 +81,7 @@ final class PairSync: Feature {
 
     override func onWelcome(_ host: Computer, _ m: JSON) {
         if let saved = core.store.pairSync(host.id) {
-            for f in keys.keys {
+            for f in keys.keys where f != "rezume" { // ReZume's come from the computer right after this
                 if let v = saved[f] as? JSON {
                     if let o = v["out"] as? Bool { apply(f, "out", o) }
                     if let i = v["in"] as? Bool { apply(f, "in", i) }

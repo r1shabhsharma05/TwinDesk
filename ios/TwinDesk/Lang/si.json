@@ -1380,5 +1380,20 @@
   "No app here opens ssh links. The command is copied.": "ssh සබැඳි විවෘත කරන යෙදුමක් මෙහි නැත. විධානය පිටපත් කළා.",
   "The computer’s terminal on the phone": "පරිගණකයේ ටර්මිනලය දුරකථනයෙන්",
   "More keys": "තවත් යතුරු",
-  "Fewer keys": "අඩු යතුරු"
+  "Fewer keys": "අඩු යතුරු",
+  "Active document on {name}": "{name} හි ක්‍රියාත්මක ලේඛනය",
+  "Content": "අන්තර්ගතය",
+  "Continue from {name}": "{name} වෙතින් ඉදිරියට",
+  "Dismiss": "ඉවත දමන්න",
+  "Documents": "ලේඛන",
+  "Getting {name}…": "{name} ලබා ගනිමින්…",
+  "It couldn’t be sent": "එය යැවිය නොහැකි විය",
+  "Items from {name}": "{name} වෙතින් අයිතම",
+  "No app here opens {url}": "මෙහි කිසිම app එකක් {url} විවෘත නොකරයි",
+  "Not available on {name}. Update TwinDesk there.": "{name} මත ලබා ගත නොහැක. එහි TwinDesk යාවත්කාලීන කරන්න.",
+  "Open received items automatically": "ලැබුණු අයිතම ස්වයංක්‍රීයව විවෘත කරන්න",
+  "Pick up where you left off": "නැවතුණු තැනින් ඉදිරියට යන්න",
+  "Show a notification": "Notification එකක් පෙන්වන්න",
+  "Silent, replaced by the next": "නිහඬ, ඊළඟ එකෙන් ප්‍රතිස්ථාපනය වේ",
+  "Web pages": "Web pages"
 }

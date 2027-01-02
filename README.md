@@ -1458,7 +1458,7 @@ them.
 | Its notifications on the computer | ✅ | ✅ | ✅ | ✅ | ✅ over Bluetooth | ✗ |
 | The computer's notifications here | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ when added to the Home Screen |
 | Media controls | ✅ | ✅ | ✅ | ✅ both ways | ◐ the computer's, on the Lock Screen | ✗ |
-| [ReZume](#rezume) | ✅ | ✅ | ✅ | ✅ | ✗ | ✗ |
+| [ReZume](#rezume) | ✅ | ✅ | ✅ | ✅ | ◐ the computer's, here | ✗ |
 
 Most of the ✗ on iPhone and iPad come from iOS itself: an app there can't be driven by another device's
 mouse, for example. Calls, texts and notifications come over Bluetooth instead.

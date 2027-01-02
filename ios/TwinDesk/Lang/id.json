@@ -1380,5 +1380,20 @@
   "No app here opens ssh links. The command is copied.": "Tidak ada aplikasi di sini yang membuka tautan ssh. Perintahnya sudah disalin.",
   "The computer’s terminal on the phone": "Terminal komputer di ponsel",
   "More keys": "Lebih banyak tombol",
-  "Fewer keys": "Lebih sedikit tombol"
+  "Fewer keys": "Lebih sedikit tombol",
+  "Active document on {name}": "Active document on {name}",
+  "Content": "Content",
+  "Continue from {name}": "Continue from {name}",
+  "Dismiss": "Dismiss",
+  "Documents": "Documents",
+  "Getting {name}…": "Getting {name}…",
+  "It couldn’t be sent": "It couldn’t be sent",
+  "Items from {name}": "Items from {name}",
+  "No app here opens {url}": "No app here opens {url}",
+  "Not available on {name}. Update TwinDesk there.": "Not available on {name}. Update TwinDesk there.",
+  "Open received items automatically": "Open received items automatically",
+  "Pick up where you left off": "Pick up where you left off",
+  "Show a notification": "Show a notification",
+  "Silent, replaced by the next": "Silent, replaced by the next",
+  "Web pages": "Web pages"
 }

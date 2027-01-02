@@ -1380,5 +1380,20 @@
   "No app here opens ssh links. The command is copied.": "ssh 링크를 여는 앱이 없습니다. 명령을 복사했습니다.",
   "The computer’s terminal on the phone": "휴대폰에서 컴퓨터의 터미널",
   "More keys": "키 더 보기",
-  "Fewer keys": "키 줄이기"
+  "Fewer keys": "키 줄이기",
+  "Active document on {name}": "{name}에서 사용 중인 문서",
+  "Content": "콘텐츠",
+  "Continue from {name}": "{name}에서 이어하기",
+  "Dismiss": "닫기",
+  "Documents": "문서",
+  "Getting {name}…": "{name} 받는 중…",
+  "It couldn’t be sent": "보낼 수 없습니다",
+  "Items from {name}": "{name}의 항목",
+  "No app here opens {url}": "{url} 항목을 열 수 있는 앱이 없습니다",
+  "Not available on {name}. Update TwinDesk there.": "{name}에서 사용할 수 없습니다. 해당 기기의 TwinDesk를 업데이트하세요.",
+  "Open received items automatically": "받은 항목 자동으로 열기",
+  "Pick up where you left off": "하던 작업 이어서 하기",
+  "Show a notification": "알림 표시",
+  "Silent, replaced by the next": "무음이며 다음 알림으로 바뀝니다",
+  "Web pages": "웹 페이지"
 }
