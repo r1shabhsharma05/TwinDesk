@@ -83,6 +83,7 @@ void Server::socketClosed(const SockPtr &s, int code) {
     c->ble = c->ws->ble, c->address = c->ws->address;
     return on_.transport ? on_.transport(c) : void();
   }
+  if (c->authed) s->ws->logClose(on_.log, "[server] ", c->name, s->ble);
   sessions_.erase(std::remove(sessions_.begin(), sessions_.end(), c), sessions_.end());
   const bool was = current == c;
   if (was) {
@@ -144,7 +145,7 @@ void Server::message(const SockPtr &s, std::string &&data, bool binary) {
     // A phone's own Disconnect. A computer guest must not be written into the return consent.
     if (current == c && phone(c->os) && !(c->automaticReturn && m["retry"].yes())) noteReleased(c->deviceId);
     dropAlt(c); // the whole session goes, its fallback path too
-    return c->ws->ws->close();
+    return c->ws->ws->closeFor("peer requested disconnect");
   }
   if (t.is("pong")) {
     if (m["ts"].kind() == Json::Number && (mac() || s == c->ws)) { // the session's socket only, not the fallback's
@@ -184,13 +185,13 @@ void Server::liveness() {
       if (!s->ble && s->ws->open()) {
         const auto q = quiet_.tick(s->quiet, now, rx, [&](const Json &m) { raw(s, m); }, false, {s->address, 0, s->ws->buffered()});
         if (q.quiet) {
-          if (q.dead) s->ws->terminate();
+          if (q.dead) s->ws->timeout(true);
           else if (q.ping) raw(s, Json{{"t", "ping"}, {"ts", now}});
           continue;
         }
         rx = q.rx;
       }
-      if (now - rx > limit) s->ws->terminate();
+      if (now - rx > limit) s->ws->timeout(false, b == blePorts.end() ? 0 : b->second);
       else raw(s, Json{{"t", "ping"}, {"ts", now}});
     }
   }
@@ -227,7 +228,7 @@ void Server::fail(const Ctx &x, const std::string &code, const std::string &mess
   fprintf(stderr, "[server] %s%s: %s: %s\n", (c->name.empty() ? c->address : c->name).c_str(), c->ble ? " (Bluetooth)" : "", code.c_str(), message.c_str());
   send(c, Json{{"t", "error"}, {"code", code}, {"message", message}});
   dropAlt(c); // the whole session goes, not just this path of it
-  c->ws->ws->close();
+  c->ws->ws->closeFor("local " + code);
 }
 void Server::close(const Ctx &x) { of(x)->ws->ws->close(); }
 

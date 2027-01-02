@@ -1,6 +1,7 @@
 // TwinDesk — Copyright (C) 2026 inukaasith. GPL-3.0, see LICENSE.
 #include "web.h"
 #include "crypto.h"
+#include "jstext.h"
 #include "net.h"
 #include "ownnet.h"
 #include <algorithm>
@@ -25,6 +26,11 @@ const char *const kGuid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 std::string lower(std::string s) {
   for (char &c : s) if (c >= 'A' && c <= 'Z') c = char(c + 32);
   return s;
+}
+std::string logText(std::string_view text) {
+  const std::string s = js::squeeze(text, [](uint32_t u) { return js::unseen(u) ? (js::space(u) ? 2 : 1) : 0; });
+  const std::string shortText = js::cut(s, 64);
+  return shortText.size() == s.size() ? s : shortText + "…";
 }
 std::string base64(std::string_view b) {
   std::string o(4 * ((b.size() + 2) / 3) + 1, 0);
@@ -203,7 +209,8 @@ WebSocket::WebSocket(Loop &loop, SslCtx ctx, int fd, bool server, size_t max)
           if (code == 1005) close();
           else close(code, reason);
         },
-        [this](int code, const std::string &) {
+        [this](int code, const std::string &why) {
+          if (open()) localClose_ = "local protocol error " + std::to_string(code) + ": " + why;
           close(code);
           if (closeSent_) finish(); // not listened to any more
         }}) {
@@ -320,6 +327,7 @@ void WebSocket::readSome() {
     if (upgraded_) {
       if (onData) onData();
       if (!dead_) frames_.feed({b, size_t(n)});
+      if (!dead_ && !closeSeen_) lastRx_ = loop_.now();
     } else if (!ending_) {
       head_.append(b, size_t(n));
       head();
@@ -366,6 +374,7 @@ void WebSocket::missed(int error) { // it never opened: the next dial there goes
 void WebSocket::gone(const std::string &why) {
   if (dead_) return;
   dead_ = true;
+  if (!endedAt_) endedAt_ = loop_.now();
   if (error.empty() && !(closeSent_ && closeSeen_)) error = why;
   state_ = closeSent_ || closeSeen_ ? Closing : state_;
   loop_.cancel(timer_);
@@ -389,6 +398,28 @@ void WebSocket::gone(const std::string &why) {
 void WebSocket::terminate() {
   if (state_ == Open) state_ = Closing;
   gone("");
+}
+void WebSocket::timeout(bool quiet, int64_t rx) {
+  if (!dead_ && open()) {
+    localClose_ = quiet ? "local quiet-link timeout" : "local timeout";
+    lastRx_ = std::max(lastRx_, rx);
+  }
+  terminate();
+}
+void WebSocket::logClose(const Log &log, const char *tag, const std::string &name, bool ble) const {
+  std::string detail = localClose_;
+  if (detail.empty()) {
+    const std::string why = logText(closeReason_);
+    detail = closeSeen_ ? std::to_string(closeCode_) + (why.empty() ? "" : " " + why) + (closeCode_ == 1005 ? ", peer; no code" : ", peer")
+                        : "1006, no close frame";
+  }
+  if (!error.empty()) detail += ", " + error;
+  const int64_t now = endedAt_ ? endedAt_ : loop_.now();
+  const auto ago = [now](int64_t at) { return std::to_string(std::max<int64_t>(0, now - at)); };
+  const std::string line = std::string(tag) + logText(js::cut(name, 128)) + ": session socket on " + (ble ? "Bluetooth" : address) + " closed (" + detail +
+                           ") after " + ago(openedAt_) + " ms, last received " + ago(lastRx_) + " ms ago";
+  if (log) log(line);
+  else fprintf(stderr, "%s\n", line.c_str());
 }
 
 // ---- HTTP, up to the WebSocket ----
@@ -458,6 +489,7 @@ void WebSocket::opened(std::string rest) {
   loop_.cancel(timer_);
   timer_ = 0;
   state_ = Open, upgraded_ = true;
+  openedAt_ = lastRx_ = loop_.now();
   std::string().swap(head_);
   if (web_) {
     WebServer *const w = web_;
@@ -468,6 +500,7 @@ void WebSocket::opened(std::string rest) {
   if (!rest.empty() && !dead_) {
     if (onData) onData();
     frames_.feed(rest);
+    if (!dead_ && !closeSeen_) lastRx_ = loop_.now();
   }
 }
 
@@ -491,7 +524,9 @@ void WebSocket::close(int code, std::string_view reason) {
   if (state_ == Closed || dead_) return;
   if (state_ == Connecting) return gone("WebSocket was closed before the connection was established");
   if (state_ == Closing) return closeSent_ && closeSeen_ ? finish() : void();
+  if (!closeSeen_ && localClose_.empty()) localClose_ = "local close";
   state_ = Closing;
+  endedAt_ = loop_.now();
   std::string b;
   if (code != 1005) b += char(code >> 8), b += char(code), b.append(reason.substr(0, 123));
   write(Frames::frame(8, b, !server_));
@@ -500,6 +535,10 @@ void WebSocket::close(int code, std::string_view reason) {
   loop_.cancel(timer_);
   timer_ = loop_.after(kCloseMs, [me = weak_from_this()] { if (const auto s = me.lock()) s->gone(""); });
   if (closeSeen_) finish();
+}
+void WebSocket::closeFor(const std::string &why) {
+  if (!dead_ && open()) localClose_ = why;
+  close();
 }
 void WebSocket::finish() {
   if (ending_ || dead_) return;

@@ -101,6 +101,7 @@ void MeshServer::socketClosed(const MeshSockPtr &s, int code) {
     c->ble = c->ws->ble, c->address = c->ws->address;
     return on_.transport ? on_.transport(c) : void();
   }
+  if (c->authed) s->ws->logClose(on_.log, "[server] ", c->name, s->ble);
   erase(sessions_, c);
   const bool was = erase(clients_, c);
   if (on_.ilDrop) on_.ilDrop(c); // its input lane
@@ -150,7 +151,7 @@ void MeshServer::message(const MeshSockPtr &s, std::string &&data, bool binary) 
     if (!c->released && on_.parted) on_.parted(c);
     c->released = true;
     dropAlt(c); // the whole session goes, its fallback path too
-    return c->ws->ws->close();
+    return c->ws->ws->closeFor("peer requested disconnect");
   }
   if (t.is("pong")) {
     if (m["ts"].kind() == Json::Number && s == c->ws) { // the session's socket only, not the fallback's
@@ -200,14 +201,14 @@ void MeshServer::check(const MeshSessionPtr &c, const MeshSockPtr &s, int64_t no
   if (!s->ble && s->ws->open()) {
     const auto q = quiet_.tick(s->quiet, now, rx, [&](const Json &m) { raw(s, m); }, flag != busy_.end() && flag->second, {s->address, own ? c->lastTx : s->lastTx, s->ws->buffered()});
     if (q.quiet) {
-      if (q.dead) s->ws->terminate();
+      if (q.dead) s->ws->timeout(true);
       else if (q.ping) s->lastPing = now, raw(s, Json{{"t", "ping"}, {"ts", now}});
       return;
     }
     rx = q.rx;
   }
   const int64_t limit = s->ble ? kBleTimeout : quiet_.silence(busy ? kTimeout : kIdleTimeout, phone(c->os));
-  if (now - rx > limit) return s->ws->terminate();
+  if (now - rx > limit) return s->ws->timeout(false, b == blePorts.end() ? 0 : b->second);
   // A busy link pings on its own every second (both ends measure the round trip, which the window shows); an idle one
   // only when nothing was sent for a while.
   if (!s->ws->open() || (busy ? now - s->lastPing < kPing : now - (own ? c->lastTx : s->lastTx) < kIdlePing)) return;
@@ -254,7 +255,7 @@ void MeshServer::fail(const Ctx &x, const std::string &code, const std::string &
   fprintf(stderr, "[server] %s%s: %s: %s\n", (c->name.empty() ? c->address : c->name).c_str(), c->ble ? " (Bluetooth)" : "", code.c_str(), message.c_str());
   send(c, Json{{"t", "error"}, {"code", code}, {"message", message}});
   dropAlt(c); // the whole session goes, not just this path of it
-  c->ws->ws->close();
+  c->ws->ws->closeFor("local " + code);
 }
 void MeshServer::close(const Ctx &x) { of(x)->ws->ws->close(); }
 

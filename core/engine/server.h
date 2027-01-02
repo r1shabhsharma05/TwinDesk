@@ -59,6 +59,7 @@ public:
     std::function<bool(const HttpServer::AskedPtr &)> request; // what isn't a WebSocket: files (files.h); false: 404
     Net *net = nullptr; // … and the thread their connections go on
     std::function<std::string(int)> randomHex;
+    WebSocket::Log log;
   };
 
   Server(Loop &loop, Quiet &quiet, const std::string &key, const std::string &cert, int port, std::string word, Hooks hooks);

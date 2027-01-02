@@ -30,6 +30,7 @@ AppSeveral::AppSeveral(Loop &loop, Quiet &quiet, const Store &store, Options o, 
   Links::Options lo;
   if (o.mac) lo.rank = [ports = mac::ports()](const std::string &a, const std::vector<Iface> &l) { return lantype::rankOf(a, l, "mac", ports()); };
   lo.resolve = on_.resolve;
+  lo.log = on_.log;
   lo.hello = [this, bare = o.bare](const std::string &id, Json &m, bool ble) {
     if (!bare) m.set("tds", 1);
     if (on_.fx2()) m.set("fx2", 1);
@@ -40,6 +41,7 @@ AppSeveral::AppSeveral(Loop &loop, Quiet &quiet, const Store &store, Options o, 
   hub_ = std::make_unique<MeshHub>(loop, quiet, MeshStore(store, o.mac, o.bare), std::move(lo), std::move(m), std::move(b));
 
   MeshServer::Hooks s;
+  s.log = on_.log;
   s.net = on_.net, s.request = on_.http, s.fx2Port = on_.fx2Port, s.fx2Wait = on_.fx2Wait, s.route = on_.route, s.iceFor = on_.iceFor, s.tailIceFor = on_.tailIceFor, s.randomHex = randomHex;
   s.preauth = [this](const MeshSessionPtr &c, const Json &m) { pairing_->message(c, m); };
   s.client = [this](const MeshSessionPtr &c) { hub_->client(c), on_.came(c); };

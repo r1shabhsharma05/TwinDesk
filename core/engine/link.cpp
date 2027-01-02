@@ -390,6 +390,7 @@ void Link::socketClosed(const LinkSockPtr &s) {
     return emit("transport");
   }
   if (nextRoute(s) || pairAgain(s)) return;
+  if (authed_) s->ws->logClose(o_.log, "[link] ", pairing_["macName"].s(), s->ble);
   onClose();
 }
 
@@ -608,20 +609,20 @@ void Link::beat() {
     if (!s || !s->ws) continue;
     int64_t rx = std::max(s->lastRx, s->ble && ble_ && ble_->lastDown ? ble_->lastDown() : 0); // a big message's bytes count too
     const auto ping = [&] { s->lastPing = s->lastTx = now, s->ws->send(Json{{"t", "ping"}, {"ts", now}}.text()); };
-    const auto gone = [&] {
+    const auto gone = [&](bool quiet) {
       if (s == ws_) lastError_ = say("Stopped answering", "{Name} stopped answering");
-      drop(s);
+      s->ws->timeout(quiet, s->ble ? rx : 0);
     };
     if (!s->ble && s->open()) { // quiet links: not through Bluetooth
       const auto q = quiet_.tick(s->quiet, now, rx, [&](const Json &m) { put(s, m); }, mesh_ && o_.partner && o_.partner(), {s->address, s->lastTx, s->ws->buffered()});
       if (q.quiet) {
-        if (q.dead) gone();
+        if (q.dead) gone(true);
         else if (q.ping) ping(), upgradeIfBetter();
         continue;
       }
       rx = q.rx;
     }
-    if (now - rx > (s->ble ? kBle : busy ? kTimeout : kIdleTimeout)) gone();
+    if (now - rx > (s->ble ? kBle : busy ? kTimeout : kIdleTimeout)) gone(false);
     else if (s->open() && (!mesh_ || (busy ? now - (mac_ ? s->lastTx : s->lastPing) >= kPing : now - s->lastTx >= kIdlePing))) ping(), upgradeIfBetter();
   }
   if (!mac_) tryResume();
@@ -742,6 +743,7 @@ void Link::closeSocket() {
   if (!s || !s->ws) return;
   if (s->open()) s->ws->close();
   else drop(s);
+  if (was) s->ws->logClose(o_.log, "[link] ", pairing_["macName"].s(), s->ble);
 }
 void Link::clearSocketTimers() { stop(ping_), stop(helloTimer_), stop(pendingTimer_), stop(retryTimer_); }
 

@@ -1138,6 +1138,7 @@ private:
   // The one device: it comes to us, or we go to it (out()).
   void single(const Identity &me, int tcp) {
     Server::Hooks h;
+    h.log = [this](const std::string &s) { log(s); };
     h.net = &box_->net;
     h.fxOn = [] { return true; };
     h.request = [this](const HttpServer::AskedPtr &a) { return (cable_ && cable_->request(a)) || phoneAsked(a) || (drive_ && drive_->request(a)) || box_->request(a); };
@@ -2279,6 +2280,7 @@ private:
       dialled_ = kvm_->lane(il);
       if (dialled_) m.set("il", il);
     };
+    o.log = [this](const std::string &s) { log(s); };
     link_ = std::make_unique<OneLink>(loop_, *quiet_, std::move(o));
     link_->heard = [this] { heard(); };
     link_->onState([this] { push(); });

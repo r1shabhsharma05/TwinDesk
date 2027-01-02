@@ -53,6 +53,7 @@ public:
     std::function<std::vector<Iface>()> ifaces = [] { return Ifaces::list(true); };
     std::function<int(const std::string &address, const std::vector<Iface> &)> rank; // lantype::rankOf
     int upgradeCooldown = 30000, upgradeTimeout = 5000;
+    WebSocket::Log log;
   };
   struct Status {
     std::string state, message;
