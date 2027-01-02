@@ -200,11 +200,13 @@ UI.tab({
       pasteRow.setHint(ck.pasting ? I18n.t('Pasting…')
         : ck.incoming ? I18n.t('{device} copied {items} · press {keys}', { device: p.them, items: ck.incoming.name || I18n.t('{count} items', { count: ck.incoming.items }), keys: UI.keysLabel(f.pasteKeys) })
           : I18n.t('Into the app in front (a chat, a mail…), or the File Explorer folder in front, else the Desktop'));
-      edgeDrag.set(f.edgeDrag);
+      const noCursor = UI.cursorOff(s); // nothing crosses the edge then: Flick is what's left
+      edgeDrag.set(f.edgeDrag && !noCursor);
+      edgeDrag.disable(noCursor);
       encrypt.set(f.plain !== true);
       encryptRow.setHint(f.plain === true ? I18n.t('Off: files cross the network unencrypted, so others on it can read them (changes are still caught). Turn it off on both computers; a phone follows its computer.') : I18n.t('Files are encrypted on the way, like everything else'));
       encryptRow.hint.classList.toggle('bad', f.plain === true);
-      edgeRow.setHint(f.edgeDrag && f.macDrags === false ? I18n.t('Turned off on {name}') : f.edgeDrag ? I18n.t('Drag through the screen edge and drop anywhere') : '');
+      edgeRow.setHint(noCursor ? I18n.t('Cursor sharing off') : f.edgeDrag && f.macDrags === false ? I18n.t('Turned off on {name}') : f.edgeDrag ? I18n.t('Drag through the screen edge and drop anywhere') : '');
       mount.set(f.mountMac);
       openBtn.hidden = !m.drive && !m.wifi;
       drawDrives(api.openDrive && Array.isArray(m.drives) ? m.drives.filter((d) => (d.drive || d.path) && !d.selected) : []);

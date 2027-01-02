@@ -278,8 +278,8 @@ UI.tab({
         ? t('{folder} isn’t there now: Downloads meanwhile. {description}', { folder: f.receivedFolder, description: receivedDescription })
         : t('{folder} · {description}', { folder: f.received || t('Downloads'), description: receivedDescription }));
       const fw = s.firewall || {};
-      fwPill.textContent = fw.checking ? t('Checking…') : fw.ok ? t('OK') : fw.ok === false ? t('Needs a fix') : '';
-      fwPill.className = 'pill ' + (fw.checking ? 'muted' : fw.ok ? 'good' : 'bad');
+      fwPill.textContent = fw.checking ? t('Checking…') : fw.ok ? t('OK') : fw.ok === false ? t('Needs a fix') : t('Unknown');
+      fwPill.className = 'pill ' + (fw.checking || fw.ok == null ? 'muted' : fw.ok ? 'good' : 'bad');
       fwRow.setHint(fw.checking ? '' : fw.message ? t(fw.message) : '');
       fwCheck.disabled = !!fw.checking;
       fwFix.hidden = fw.checking || fw.ok !== false;

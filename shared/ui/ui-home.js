@@ -121,13 +121,14 @@
   UI.tdMark = (size = 16) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 4.500v15L15 12z" opacity=".35"/><path d="M9.500 5.500v13L20.500 12z"/></svg>`;
   // Under the list of a page's sections, at the bottom of the window: what carries its picture. Only while it's TdStream.
   const powered = (row, on) => {
-    const list = row.closest('.sections.tabs')?.querySelector('.sec-nav');
+    const list = row.closest('.sections.tabs')?.querySelector('.sec-nav') || row.closest('#page-mac-pc, #page-receive'); // Receive screen has no list: under its last card
     if (!list) return;
     let p = list.querySelector('.td-by');
     if (!p && on) {
       p = UI.el('div', { class: 'td-by' });
       p.innerHTML = `<small></small><b data-literal>${UI.tdMark(21)}TdStream</b>`;
       p.firstChild.textContent = tr('Powered by');
+      p.classList.toggle('td-end', list.classList.contains('page'));
       list.append(p);
     }
     if (p) p.hidden = !on;

@@ -194,12 +194,14 @@ UI.tab({
       pasteRow.setHint(ck.pasting ? I18n.t('Pasting…')
         : ck.incoming ? I18n.t('{device} copied {items} · press {keys}', { device: pc, items: ck.incoming.name || I18n.t('{count} items', { count: ck.incoming.items }), keys: UI.keysLabel(f.pasteKeys) })
           : I18n.t('Into the app in front (a chat, a mail…), or the Finder folder in front, else the Desktop'));
-      dragSw.set(f.dragEdge !== false);
+      const noCursor = UI.cursorOff(s); // nothing crosses the edge then: Flick is what's left
+      dragSw.set(f.dragEdge !== false && !noCursor);
+      dragSw.disable(noCursor);
       if (flick) flick.update(f, s);
       encryptSw.set(f.plain !== true);
       encryptRow.setHint(f.plain === true ? I18n.t('Off: files cross the network unencrypted, so others on it can read them (changes are still caught). Turn it off on both computers; a phone follows its computer.') : I18n.t('Files are encrypted on the way, like everything else'));
       encryptRow.hint.classList.toggle('bad', f.plain === true);
-      dragRow.setHint(f.dragEdge !== false && !f.peerDrag ? I18n.t('Turned off on {device}', { device: pc }) : I18n.t('Drag through the screen edge and drop anywhere'));
+      dragRow.setHint(noCursor ? I18n.t('Cursor sharing off') : f.dragEdge !== false && !f.peerDrag ? I18n.t('Turned off on {device}', { device: pc }) : I18n.t('Drag through the screen edge and drop anywhere'));
       shareSw.set(m.sharing);
       shareSw.disable(m.shareBusy);
       chooseBtn.disabled = m.shareBusy;

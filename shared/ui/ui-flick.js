@@ -33,6 +33,16 @@ function desk(s, boxes) { // boxes: [{x, y, w, h, name, self, phone, off}]
     g.append(label);
     el.append(g);
   });
+  // A file thrown over the edge: pulled back a little, then away to the device there.
+  const me = boxes.find((b) => b.self), to = boxes.find((b) => !b.self && !b.off) || boxes.find((b) => !b.self);
+  if (me && to) {
+    const mid = (b) => [(b.x + b.w / 2 - x0) * k + 4, (b.y + b.h / 2 - y0) * k + 4], [ax, ay] = mid(me), [bx, by] = mid(to);
+    const wide = Math.abs(bx - ax) >= Math.abs(by - ay), edge = (wide ? me.w : me.h) * k / 2, sx = wide ? Math.sign(bx - ax) : 0, sy = wide ? 0 : Math.sign(by - ay);
+    const file = svg('g', { class: 'fd-file', 'aria-hidden': 'true' });
+    for (const [n, x, y] of [['a', ax + sx * edge * 0.55, ay + sy * edge * 0.55], ['b', ax + sx * edge * 0.2, ay + sy * edge * 0.2], ['c', bx, by]]) file.style.setProperty(`--${n}`, `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`);
+    file.append(svg('path', { d: 'M-6 -8h8l4 4v12h-12z' }), svg('path', { d: 'M2 -8v4h4', class: 'fd-fold' }));
+    el.append(file);
+  }
   return el;
 }
 function boxes(s, mesh) {
@@ -53,6 +63,9 @@ function boxes(s, mesh) {
   const at = { left: [-w, 0], right: [1600, 0], top: [(1600 - w) / 2, -1000], bottom: [(1600 - w) / 2, 1000] }[side];
   return [me, { x: at[0], y: at[1], w, h: 1000, name: p.Name, phone }];
 }
+
+// Mouse and keyboard aren't shared: nothing can be dragged over then, only thrown.
+UI.cursorOff = (s) => { const k = s.kvm || {}; return k.mouse === false || (k.linked === false && !(UI.inMesh && UI.inMesh())); };
 
 UI.flickCard = (api, dragRow) => {
   const t = (k, v) => I18n.t(k, v);
@@ -107,7 +120,8 @@ UI.flickCard = (api, dragRow) => {
       }
       dragSw.set(f.dragShow !== false);
       dragStyle.set(f.dragStyle === 'glow' ? 'glow' : 'edge');
-      dragStyleRow.hidden = f.dragShow === false;
+      dragShowRow.hidden = !!s && UI.cursorOff(s);
+      dragStyleRow.hidden = f.dragShow === false || dragShowRow.hidden;
       openSw.set(f.flickOpen === true);
       throwSw.set(f.flickThrow === true);
       const on = f.flick !== 'none';
